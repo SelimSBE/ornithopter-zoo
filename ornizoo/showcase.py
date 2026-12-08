@@ -87,6 +87,10 @@ class Recording:
     root: np.ndarray            # (W, 3) wing hinges, body frame
     crashed: bool = False
     overlay: dict = field(default_factory=dict)
+    #: Hand span direction after the wrist fold, (M, W, 3) at ``wing_t``
+    #: (= ``span`` without a wrist), and the tail fan factor at ``t``.
+    hand_span: np.ndarray | None = None
+    tail_fan: np.ndarray | None = None
 
     @property
     def t_end(self) -> float:
@@ -116,6 +120,30 @@ class Recording:
         chord -= np.sum(chord * span, axis=-1, keepdims=True) * span
         chord /= np.maximum(np.linalg.norm(chord, axis=-1, keepdims=True), 1e-12)
         return span, chord
+
+    def moving(self, tau: float) -> tuple[np.ndarray | None, float]:
+        """Hand span directions (W, 3) and tail fan factor at ``tau``."""
+        hand = None
+        if self.hand_span is not None:
+            wt = self.wing_t
+            j = int(np.clip(np.searchsorted(wt, tau) - 1, 0, len(wt) - 2))
+            w = float(np.clip((tau - wt[j]) / max(wt[j + 1] - wt[j], 1e-12), 0.0, 1.0))
+            hand = (1 - w) * self.hand_span[j] + w * self.hand_span[j + 1]
+            hand /= np.maximum(np.linalg.norm(hand, axis=-1, keepdims=True), 1e-12)
+        fan = 1.0 if self.tail_fan is None else float(np.interp(tau, self.t, self.tail_fan))
+        return hand, fan
+
+    def pose_sim(self, sim, tau: float) -> None:
+        """Set an engine's wing visual snapshot to time ``tau`` (wing frames,
+        hand fold, tail fan) before ``sim.update_visuals()``."""
+        span, chord = self.wing_frames(tau)
+        sim._frames = (span, chord)
+        hand, fan = self.moving(tau)
+        geo = dict(getattr(sim, "_geo_last", {}) or {})
+        geo["span"] = span
+        geo["hand_span"] = span if hand is None else hand
+        sim._geo_last = geo
+        sim._tail_fan = fan
 
     def smoothed_track(self, times: np.ndarray, sigma: float) -> tuple[np.ndarray, np.ndarray]:
         """Gaussian-smoothed position and velocity at ``times`` (for cameras)."""
@@ -244,6 +272,7 @@ def record_flight(entry, challenge: str | None = None, duration: float | None = 
     times, pos, quat = [sim.t], [sim.pos], [sim.data.qpos[3:7].copy()]
     span0, chord0 = _wing_frames_from_visuals(sim)
     wing_t, spans, chords = [np.array([sim.t])], [span0[None]], [chord0[None]]
+    hands, fans = [_hand_span(sim, span0)[None]], [float(getattr(sim, "_tail_fan", 1.0))]
     dt = spec.physics_dt
     for _ in range(round(duration * spec.control_rate)):
         target, extra = course.observe_args(sim.t)
@@ -264,11 +293,16 @@ def record_flight(entry, challenge: str | None = None, duration: float | None = 
             wing_t.append(t_before + dt * np.arange(1, n + 1))
             spans.append(np.asarray(plan_span))
             chords.append(np.asarray(plan_chord))
+            geo = getattr(sim, "_plan_geo", None)
+            hands.append(np.asarray(geo["hand_span"]) if geo is not None and "hand_span" in geo
+                         and len(geo["hand_span"]) == n else np.asarray(plan_span))
         else:
             s, c = _wing_frames_from_visuals(sim)
             wing_t.append(np.array([sim.t]))
             spans.append(s[None])
             chords.append(c[None])
+            hands.append(_hand_span(sim, s)[None])
+        fans.append(float(getattr(sim, "_tail_fan", 1.0)))
         if sim.crashed or not np.all(np.isfinite(sim.pos)):
             break
         if course.update(sim.t, prev, sim.pos):
@@ -276,7 +310,14 @@ def record_flight(entry, challenge: str | None = None, duration: float | None = 
     return Recording(spec=spec, label=label, t=np.array(times), pos=np.array(pos),
                      quat=np.array(quat), wing_t=np.concatenate(wing_t),
                      span=np.concatenate(spans), chord=np.concatenate(chords), root=root,
-                     crashed=bool(sim.crashed), overlay=dict(setup["overlay"]))
+                     crashed=bool(sim.crashed), overlay=dict(setup["overlay"]),
+                     hand_span=np.concatenate(hands), tail_fan=np.array(fans))
+
+
+def _hand_span(sim, span: np.ndarray) -> np.ndarray:
+    """The engine's current hand span directions (W, 3), else ``span``."""
+    geo = getattr(sim, "_geo_last", None)
+    return np.asarray(geo["hand_span"]) if geo is not None and "hand_span" in geo else span
 
 
 def _wing_frames_from_visuals(sim: Simulation) -> tuple[np.ndarray, np.ndarray]:
@@ -984,6 +1025,9 @@ def aircraft_xml(b: SceneBuilder, spec: ModelSpec) -> list[str]:
     b.files.update(vis.files)
     bodies = [f'<body name="craft" mocap="true">{vis.body}</body>']
     bodies += [f'<body name="wing{i}" mocap="true">{geoms}</body>' for i, geoms in enumerate(vis.wings)]
+    bodies += [f'<body name="hand{i}" mocap="true">{geoms}</body>'
+               for i, geoms in enumerate(vis.hands) if geoms]
+    bodies += [f'<body name="tail{k}" mocap="true">{geoms}</body>' for k, geoms in enumerate(vis.tail)]
     return bodies
 
 
@@ -1136,6 +1180,10 @@ class Stage:
         m = self.model
         self._craft = m.body("craft").mocapid[0]
         self._wings = [m.body(f"wing{i}").mocapid[0] for i in range(len(recording.root))]
+        self._vis = visuals.build(recording.spec)
+        self._moving = {name: m.body(name).mocapid[0] for name in
+                        [f"hand{i}" for i, g in enumerate(self._vis.hands) if g]
+                        + [f"tail{k}" for k in range(len(self._vis.tail))]}
         self._sun = m.body("sunrig").mocapid[0]
         self._motes = ([m.body(f"mote{k}").mocapid[0] for k in range(scene.motes["count"])]
                        if _has_body(m, "mote0") else [])
@@ -1160,6 +1208,13 @@ class Stage:
             d.mocap_pos[mid] = pos + R @ rec.root[i]
             mujoco.mju_mat2Quat(wq, (R @ basis).ravel())
             d.mocap_quat[mid] = wq
+        if self._moving:
+            hand, fan = rec.moving(tau)
+            for name, p, rot in visuals.moving_part_poses(
+                    self._vis, pos, R, rec.root, span, chord, span if hand is None else hand, fan):
+                d.mocap_pos[self._moving[name]] = p
+                mujoco.mju_mat2Quat(wq, rot.ravel())
+                d.mocap_quat[self._moving[name]] = wq
         if self._motes:
             self._pose_motes(tau, pos)
         return pos
@@ -1490,6 +1545,8 @@ GALLERY = [
                 hero_shot=dict(shutter=0.25)),
     GalleryItem("crow", "hills", "soaring", label="crow · soaring challenge",
                 shot=dict(shutter=0.3, blur=12)),
+    GalleryItem("swift", "hills", "agility", label="swift · agility challenge",
+                shot=dict(shutter=0.3, blur=12)),
 ]
 
 
@@ -1497,7 +1554,7 @@ def render_gallery(out_dir, models_dir="models", seconds: float = 6.0, fps: floa
                    width: int = 640, panel: tuple[int, int] = (320, 400)) -> dict[str, int]:
     """Render every showcase file into ``out_dir``: per model a GIF, an
     animated WebP and a 1280 px PNG still, plus ``hero.gif`` / ``hero.webp``
-    / ``hero.png``, a three-panel montage. Returns {file name: bytes}."""
+    / ``hero.png``, a montage with one panel per model. Returns {file name: bytes}."""
     from .loader import load_model
 
     out_dir = Path(out_dir)
@@ -1555,6 +1612,8 @@ PLAIN = [
     PlainItem("dragonfly", "agility", 0.6, 8, azimuth=-140, elevation=-30, label="dragonfly"),
     PlainItem("crow", None, 1.0, 5, azimuth=-140, elevation=-16, shutter=0.2, fill=0.66,
               label="bionic crow"),
+    PlainItem("swift", "agility", 1.0, 8, azimuth=-140, elevation=-16, shutter=0.2, fill=0.70,
+              label="bionic swift"),
 ]
 
 
@@ -1598,7 +1657,7 @@ def render_plain(entry, flight: str | None = None, start: float = 0.5, beats: in
                 tau = t + shutter * j / subframes
                 pos, quat = rec.body_pose(tau)
                 d.qpos[:3], d.qpos[3:7] = pos, quat
-                sim._frames = rec.wing_frames(tau)
+                rec.pose_sim(sim, tau)
                 sim.update_visuals()
                 cam.lookat[:] = track[k]
                 renderer.update_scene(d, camera=cam)
@@ -1611,7 +1670,7 @@ def render_plain_media(out_dir, models_dir="models", fps: float = 25.0, width: i
                        height: int = 480, clip_seconds: float = 3.2,
                        panel: tuple[int, int] = (300, 300)) -> dict[str, int]:
     """Render ``docs/media/<model>.gif`` for every :data:`PLAIN` model and
-    ``demo.gif`` (the three side by side). Returns {file name: bytes}."""
+    ``demo.gif`` (all of them side by side). Returns {file name: bytes}."""
     from .loader import load_model
 
     out_dir = Path(out_dir)

@@ -73,12 +73,20 @@ def parse_args():
     ap.add_argument("--sequence", type=int, default=0,
                     help="render a stroboscopic still with N instants of the flight")
     ap.add_argument("--no-mp4", action="store_true", help="do not encode clip.mp4")
+    ap.add_argument("--exact-time", action="store_true",
+                    help="render the still exactly at --still-time (no wing-spread search)")
+    ap.add_argument("--view", default=None, choices=["top", "bottom", "side", "front"],
+                    help="still only: orthographic check view in the model's body frame "
+                         "(compare with the engine's own views)")
+    ap.add_argument("--shutter", type=float, default=None,
+                    help="motion-blur shutter in frames (0 = off; default per scene)")
     ap.add_argument("--camera", default=None,
                     help="camera overrides, e.g. azimuth=70,distance=4.2,fstop=8 (metres/deg)")
     ap.add_argument("--extra", action="append", default=[],
                     help="still only: pose another flight beside the main one, "
-                         "FLIGHT.npz:t:fwd:left:up:yaw (flight time s; offsets in metres in "
-                         "the main model's heading frame; yaw deg relative to its heading)")
+                         "FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll]] (flight time s; offsets "
+                         "in metres in the main model's heading frame; yaw deg relative to its "
+                         "heading; scale != 1 and roll (extra bank, deg) are staging cheats)")
     ap.add_argument("--seed", type=int, default=7, help="scenery seed")
     ap.add_argument("--density", type=float, default=1.0, help="scatter density factor")
     ap.add_argument("--save-blend", action="store_true", help="also save scene.blend")
@@ -228,6 +236,9 @@ def _dedupe_faces(verts, faces):
     return keep & (area > 1e-14)
 
 
+ALBEDO = 0.8
+
+
 def build_ornithopter(fl: Flight, mats: dict, coll) -> list:
     """One object per visual body (fuselage, wing0 ...), every mesh of that
     body merged with a material slot per look. Returns the objects."""
@@ -259,7 +270,11 @@ def build_ornithopter(fl: Flight, mats: dict, coll) -> list:
         me.from_pydata(verts.tolist(), [], faces.tolist())
         me.validate(clean_customdata=False)
         cols = np.concatenate(C).reshape(-1, 4).copy()
-        cols[:, :3] = srgb_to_linear(cols[:, :3])
+        # Engine colours are sRGB: converted to linear exactly once, here
+        # (the Attribute node passes float colours through unchanged).
+        # Then a physical albedo cap: real white foam/plastic reflects ~80 %,
+        # so sunlit white keeps its shading instead of clipping.
+        cols[:, :3] = srgb_to_linear(cols[:, :3]) * ALBEDO
         if len(me.loops) == len(cols):
             attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
             attr.data.foreach_set("color", cols.ravel())
@@ -422,7 +437,7 @@ def ornithopter_materials(meta) -> dict:
             base.inputs[0].default_value = float(np.clip(alpha * 0.25, 0.03, 0.1))
             link(nt, sock(tp, "BSDF", True), base.inputs[1])
             link(nt, sock(df, "BSDF", True), base.inputs[2])
-            pr = _principled(nt, None, rough=0.06, film=480.0)
+            pr = _principled(nt, None, rough=0.06, film=350.0)
             set_in(pr, "Base Color", (0.0, 0.0, 0.0, 1.0))
             set_in(pr, ["Specular IOR Level", "Specular"], 0.7)
             add = nt.nodes.new("ShaderNodeAddShader")
@@ -1167,7 +1182,7 @@ def pond(ctx: Ctx):
         "hdri": "belfast_sunset_puresky", "hdri_strength": 0.8, "sun_strength": 2.6,
         "sun_tint": (1.0, 0.72, 0.45), "sun_rel_azimuth": 35.0, "sun_angle": 1.2,
         "haze": 0.0,
-        "camera": {"azimuth": 80.0, "elevation": 2.0, "distance": 4.4 * ctx.fl.span,
+        "camera": {"azimuth": 80.0, "elevation": 2.0, "distance": 3.5 * ctx.fl.span,
                    "lens": 85.0,
                    "fstop": 4.0, "orbit": 20.0, "sigma": 0.5, "fixed_heading": 0.0,
                    "min_z": 0.12},
@@ -1237,11 +1252,12 @@ def meadow(ctx: Ctx):
     return {
         "anchor": (0.0, 0.0, 3.8),           # flies ~4 m above the meadow
         "hdri": "autumn_field_puresky", "hdri_strength": 1.0, "sun_strength": 4.0,
-        "sun_tint": (1.0, 0.9, 0.78), "sun_rel_azimuth": 50.0, "sun_angle": 0.9,
+        "sun_tint": (1.0, 0.86, 0.7), "sun_rel_azimuth": 125.0, "sun_angle": 0.9,
         "aerial": ((0.72, 0.79, 0.88), 2200.0, 0.6),
-        "camera": {"azimuth": 95.0, "elevation": -4.0, "distance": 3.2 * b / 0.95, "lens": 85.0,
-                   "fstop": 5.6, "orbit": 25.0, "sigma": 0.8},
+        "camera": {"azimuth": 95.0, "elevation": 4.0, "distance": 3.2 * b / 0.95, "lens": 85.0,
+                   "fstop": 5.6, "orbit": 25.0, "sigma": 0.8, "body_heading": 0.35},
         "shutter": 0.5,
+        "still_shutter": 0.03,    # the model slaloms across the frame: keep it crisp
         "build": build_meadow,
     }
 
@@ -1331,7 +1347,7 @@ def studio(ctx: Ctx):
                    "orbit": 16.0, "sigma": 0.6, "body_heading": 0.35},
         "shutter": 0.35,
         "still_shutter": 0.05,
-        "exposure": -0.4,
+        "exposure": -0.9,     # white shells keep their shading under AgX
         "build": build_studio,
     }
 
@@ -1414,7 +1430,7 @@ def grid_floor_material(spacing, width, fade_near, fade_far):
     set_in(p, ["Specular IOR Level", "Specular"], 0.03)
     # Lines glow faintly (the key/fill lights do not reach the floor, see
     # build_studio), so the grid reads near the camera too.
-    set_in(p, ["Emission Color", "Emission"], (0.05, 0.055, 0.065, 1.0))
+    set_in(p, ["Emission Color", "Emission"], (0.012, 0.013, 0.016, 1.0))
     link(nt, lf.outputs[0], sock(p, "Emission Strength"))
     link(nt, sock(p, "BSDF", True), out.inputs["Surface"])
     return mat
@@ -1459,7 +1475,7 @@ def build_studio(ctx: Ctx, cam_pos, look, D=None):
     s = 300.0 * max(b, 0.2)
     me.from_pydata([(c[0] - s, c[1] - s, 0), (c[0] + s, c[1] - s, 0), (c[0] + s, c[1] + s, 0),
                     (c[0] - s, c[1] + s, 0)], [], [(0, 1, 2, 3)])
-    me.materials.append(grid_floor_material(spacing, 0.035 * spacing, 1.2 * D, 6.0 * D))
+    me.materials.append(grid_floor_material(spacing, 0.035 * spacing, 1.0 * D, 3.5 * D))
     link_object(bpy.data.objects.new("studio_floor", me), coll)
     cam = bpy.context.scene.camera
     tgt = bpy.data.objects["camera_target"]
@@ -1702,8 +1718,13 @@ def main():
     rig = collection("rig")
     cam_style = dict(spec["camera"])
     for kv in filter(None, (args.camera or "").split(",")):
-        k, v = kv.split("=")
-        cam_style[k.strip()] = float(v)
+        k, v = (x.strip() for x in kv.split("="))
+        if k in ("look_x", "look_y", "look_z"):     # aim offset (m), e.g. a group's centre
+            lo = list(cam_style.get("look_offset", (0.0, 0.0, 0.0)))
+            lo["xyz".index(k[-1])] = float(v)
+            cam_style["look_offset"] = tuple(lo)
+        else:
+            cam_style[k] = float(v)
     cam_obj, cam_pos, look = camera_rig(fl, offset, t_frames, frame_numbers, cam_style, rig)
     cam_obj.data.dof.focus_object = parts[0]
 
@@ -1735,6 +1756,8 @@ def main():
     sc.frame_start, sc.frame_end = 1, n_frames
     timer = FrameTimer()
     shutter = spec["shutter"] if not (args.still or args.sequence) else spec.get("still_shutter", 0.12)
+    if args.shutter is not None:
+        shutter = args.shutter
     still = args.still or (args.res if args.sequence else None)
     engine = args.engine
     if engine == "auto":
@@ -1765,12 +1788,31 @@ def main():
         render_sequence(fl, parts, offset, start, length, args.sequence, out, cam_obj)
     elif args.still:
         t = args.still_time if args.still_time is not None else start + 0.5 * length
-        t = spread_pose_time(fl, t, start, start + length, sim_per_frame)
+        if not args.exact_time:
+            t = spread_pose_time(fl, t, start, start + length, sim_per_frame)
         print(f"still at flight time {t:.3f} s")
         for ex in args.extra:
             pose_extra(ex, fl, t, offset, bpy.data.collections["ornithopter"])
         sc.frame_set(int(math.floor(1 + (t - start) / sim_per_frame)),
                      subframe=float((1 + (t - start) / sim_per_frame) % 1.0))
+        # A still is sharp on the body: freeze the camera (no camera-motion
+        # blur) and keep motion blur on the wings only.
+        mw = cam_obj.matrix_world.copy()
+        cam_obj.constraints.clear()
+        cam_obj.animation_data_clear()
+        cam_obj.matrix_world = mw
+        cam_obj.data.dof.focus_distance = (parts[0].matrix_world.translation
+                                           - mw.translation).length
+        cam_obj.data.dof.focus_object = parts[0]
+        try:
+            parts[0].cycles.use_motion_blur = False
+        except AttributeError:
+            pass
+        if args.view:
+            sc.camera = ortho_view(fl, t, offset, args.view, parts[0])
+            sc.render.use_motion_blur = False
+        if shutter <= 0:
+            sc.render.use_motion_blur = False
         sc.render.filepath = str(out / "still.png")
         bpy.ops.render.render(write_still=True)
     else:
@@ -1796,6 +1838,43 @@ def main():
         indent=2), encoding="utf-8")
 
 
+def ortho_view(fl, t, offset, view, body_obj):
+    """An orthographic camera in the body frame of the model at time ``t``:
+    top (from +z, nose up), bottom (from -z, nose up), side (from +y, nose
+    right), front (from +x). For checking geometry against the engine."""
+    i = fl.index(t)
+    R = Quaternion(fl.a["body_quat"][i].astype(float)).to_matrix()
+    c = Vector(fl.a["body_pos"][i].astype(float) + offset)
+    b = fl.span
+    d, up = {"top": ((0, 0, 1), (1, 0, 0)), "bottom": ((0, 0, -1), (1, 0, 0)),
+             "side": ((0, 1, 0), (0, 0, 1)), "front": ((1, 0, 0), (0, 0, 1))}[view]
+    d, up = R @ Vector(d), R @ Vector(up)
+    cam = bpy.data.cameras.new(f"ortho_{view}")
+    cam.type = "ORTHO"
+    cam.ortho_scale = 1.15 * b
+    cam.clip_start, cam.clip_end = 0.01, 20 * b
+    obj = bpy.data.objects.new(f"ortho_{view}", cam)
+    link_object(obj)
+    obj.location = c + d * 4 * b
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = (-d).to_track_quat("-Z", "Y")
+    # roll so that ``up`` points up in the image
+    m = obj.rotation_quaternion.to_matrix()
+    y_img = m @ Vector((0, 1, 0))
+    ang = math.atan2((y_img.cross(up)).dot(-d), y_img.dot(up))
+    obj.rotation_quaternion = Quaternion(-d, -ang) @ obj.rotation_quaternion
+    # A check view sees only the model, evenly lit: hide the ground, grey sky.
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and not o.name.startswith("orni_"):
+            o.hide_render = True
+    w = bpy.context.scene.world
+    if w and w.node_tree and "Background" in w.node_tree.nodes:
+        bg = w.node_tree.nodes["Background"]
+        if not bg.inputs["Color"].is_linked:
+            bg.inputs["Color"].default_value = (0.35, 0.37, 0.4, 1.0)
+    return obj
+
+
 def _heading(q):
     x = Quaternion(q).to_matrix() @ Vector((1.0, 0.0, 0.0))
     return math.atan2(x.y, x.x)
@@ -1804,9 +1883,20 @@ def _heading(q):
 def pose_extra(spec_str, fl, t_main, offset, coll):
     """Freeze another flight's pose (static, no motion blur) next to the
     main model: for the group shot. Same real scale, same materials code."""
-    path, t, fwd, left, up, yaw = spec_str.rsplit(":", 5)
+    fields = spec_str.split(":")
+    nums = []
+    # Numbers from the end (a Windows path has a drive colon of its own).
+    while fields and len(nums) < 7:
+        try:
+            nums.insert(0, float(fields[-1]))
+        except ValueError:
+            break
+        fields.pop()
+    path = ":".join(fields)
+    t, fwd, left, up, yaw = nums[:5]
+    scale = nums[5] if len(nums) >= 6 else 1.0
+    roll = nums[6] if len(nums) >= 7 else 0.0
     ex = Flight(path)
-    t, fwd, left, up, yaw = map(float, (t, fwd, left, up, yaw))
     t = spread_pose_time(ex, t, 0.0, float(ex.time[-1]), 1.0 / ex.fps)
     i = ex.index(t)
     im = fl.index(t_main)
@@ -1817,13 +1907,17 @@ def pose_extra(spec_str, fl, t_main, offset, coll):
               + np.array([0.0, 0.0, up]))
     dyaw = h_main + math.radians(yaw) - _heading(ex.a["body_quat"][i].astype(float))
     rz = Quaternion((0.0, 0.0, 1.0), dyaw)
+    # Optional extra bank (staging): about the new heading, + = left wing up.
+    head = Vector((math.cos(h_main + math.radians(yaw)), math.sin(h_main + math.radians(yaw)), 0))
+    rz = Quaternion(head, math.radians(roll)) @ rz
     mats = ornithopter_materials(ex.meta)
     parts = build_ornithopter(ex, mats, coll)
     bp = ex.a["body_pos"][i].astype(float)
     for obj in parts:
         b = ex.meta["parts"].index(obj.name.split(".")[0][len("orni_"):])
-        rel = Vector(ex.a["part_pos"][i, b].astype(float) - bp)
+        rel = Vector(ex.a["part_pos"][i, b].astype(float) - bp) * scale
         obj.location = Vector(target) + rz @ rel
+        obj.scale = (scale, scale, scale)
         obj.rotation_quaternion = rz @ Quaternion(ex.a["part_quat"][i, b].astype(float))
     print(f"extra {ex.meta['model']} at t={t:.2f}s, pos {np.round(target, 3)}")
     return parts
@@ -1835,7 +1929,8 @@ def spread_pose_time(fl, t, t0, t1, dt_frame, window=0.25):
     best, score = t, 1e9
     for tc in np.arange(max(t0, t - window), min(t1, t + window), dt_frame / 4):
         i = fl.index(tc)
-        q = fl.a["part_quat"][i, 1:].astype(float)
+        wings = [k for k, n in enumerate(fl.meta["parts"]) if n.startswith("wing")]
+        q = fl.a["part_quat"][i, wings].astype(float)
         zs = [abs((Quaternion(qq).to_matrix() @ Vector((0, 1, 0))).z) for qq in q]
         sc = float(np.mean(zs))
         if sc < score:

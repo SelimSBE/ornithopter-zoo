@@ -329,6 +329,16 @@ class MeshBuilder:
         R = np.eye(3) if R is None else np.asarray(R, float)
         self._v = [v @ R.T + np.asarray(t, float) for v in self._v]
 
+    def translated(self, d) -> "MeshBuilder":
+        """Copy moved by ``d`` (3,)."""
+        out = MeshBuilder(self.palette)
+        for v, f, uv in zip(self._v, self._f, self._uv):
+            out._v.append(v + np.asarray(d, float))
+            out._f.append(f.copy())
+            out._uv.append(uv)
+        out._n = self._n
+        return out
+
     def mirrored_z(self) -> "MeshBuilder":
         """Copy reflected in z (faces re-wound): right wings."""
         out = MeshBuilder(self.palette)
@@ -540,6 +550,9 @@ DEFAULT_COLORS = {
     "bionic_bird": dict(body=(0.92, 0.93, 0.95), belly=(0.86, 0.88, 0.91),
                         wing=(0.97, 0.98, 1.00, 0.80), accent=(0.27, 0.40, 0.62),
                         beak=(0.10, 0.10, 0.12), eye=(0.04, 0.05, 0.07)),
+    "bionic_swift": dict(body=(0.87, 0.88, 0.90), belly=(0.80, 0.82, 0.85),
+                         wing=(0.90, 0.92, 0.95, 0.62), accent=(0.27, 0.40, 0.62),
+                         beak=(0.10, 0.10, 0.12), eye=(0.04, 0.05, 0.07)),
     "bionic_hummingbird": dict(body=(0.93, 0.94, 0.95), belly=(0.84, 0.86, 0.88),
                                wing=(0.97, 0.98, 1.00, 0.72), accent=(0.05, 0.62, 0.48),
                                beak=(0.10, 0.10, 0.12), eye=(0.04, 0.05, 0.07)),
@@ -564,8 +577,8 @@ FINISHES = {
     "matte": dict(specular=0.06, shininess=0.10),
     "glossy": dict(specular=0.85, shininess=0.90),    # beaks, eyes, chitin
     "metal": dict(specular=1.0, shininess=0.80),      # robot shells and blades
-    "shell": dict(specular=0.9, shininess=0.85, emission=0.10),   # bionic shells: lit-through
-    "panel": dict(specular=0.45, shininess=0.5, emission=0.08),   # wing leading panel: satin
+    "shell": dict(specular=0.9, shininess=0.85, emission=0.05),   # bionic shells: lit-through
+    "panel": dict(specular=0.45, shininess=0.5, emission=0.04),   # wing leading panel: satin
 }
 
 
@@ -587,6 +600,12 @@ class Kit:
         # blade with its part, group ("arm" = secondaries, "hand" =
         # primaries, "tail"), root, tip and stacking height.
         self.feathers: list[dict] = []
+        # Moving parts: hands (part ``hand{p}``, wing frame, folding about
+        # the wrist at span ``wrists[p]``) and fanning tail feathers (part
+        # ``tail{k}``, body frame, swinging about ``tail_roots[k]`` =
+        # (root, base angle)); see :class:`Visuals`.
+        self.wrists: dict[int, float] = {}
+        self.tail_roots: dict[int, tuple] = {}
 
     def mesh(self, part: str, finish: str) -> MeshBuilder:
         return self.parts.setdefault((part, finish), MeshBuilder(self.palette))
@@ -937,7 +956,7 @@ def _vane(m: MeshBuilder, root, tip, width: float, ramp: float, notch: float = 0
           n: int = 14, thickness: float = 0.0, point: float = 0.35,
           shaft: MeshBuilder | None = None, shaft_ramp: float = 0.0,
           edge: MeshBuilder | None = None, edge_ramp: float = 0.0, quill: float = 0.22,
-          shaft_offset: float = 0.0, shaft_from: float = 0.0) -> None:
+          shaft_offset: float = 0.0, shaft_from: float = 0.0) -> np.ndarray:
     """One broad feather blade from ``root`` to ``tip`` in the plane z =
     const: a short narrow quill, a broad vane, a rounded-to-slightly-pointed
     tip (``point`` 0 = round, 1 = pointed); ``notch`` narrows the outer half
@@ -952,6 +971,8 @@ def _vane(m: MeshBuilder, root, tip, width: float, ramp: float, notch: float = 0
     w = w * (np.sqrt(np.clip(1 - end ** 2, 0, 1)) * (1 - point) + (1 - end) * point)
     w = np.maximum(w, 0.02 * width)
     m.ribbon(pts, w, [0, 0, 1], ramp, t=0.15 + 0.85 * t, fold=0.025, thickness=thickness)
+    side = _unit(np.cross([0, 0, 1], tip - root))
+    outline = np.vstack([pts + np.outer(0.5 * w, side), pts - np.outer(0.5 * w, side)])
     if shaft is not None:
         k = (t <= 0.93) & (t >= shaft_from)
         r = width * np.interp(t[k], [0, 0.3, 1], [0.050, 0.030, 0.012])
@@ -969,6 +990,7 @@ def _vane(m: MeshBuilder, root, tip, width: float, ramp: float, notch: float = 0
             edge.ribbon(pts[k] + np.outer(0.36 * w[k], side)
                         + [0, 0, lift * (2.5 * thickness + 1e-4)],
                         0.12 * w[k], [0, 0, 1], edge_ramp, thickness=thickness)
+    return outline
 
 
 def _shaft_ramp(kit: Kit, base) -> float:
@@ -982,15 +1004,17 @@ def _shaft_ramp(kit: Kit, base) -> float:
 def _shingle_wing(kit: Kit, wing, p: int, feathers: int = 8, width: float = 1.0,
                   arch: float = 0.0, tip_round: float = 0.24,
                   accent_edge: bool | None = None, accent: str = "stripe",
-                  panel: float = 0.32, panel_end: float = 0.86, quill_edge: bool = False) -> None:
+                  panel: float = 0.32, panel_end: float | None = None, quill_edge: bool = False) -> None:
     """Crow wing of a few broad, shingled flight feathers. Arm (secondaries,
     roughly perpendicular to the arm, overlapping into a closed surface) and
     hand (primaries pivoting about the wrist, progressively swept, the outer
     ones separating into fingers). Each feather lies on top of its more
     distal neighbour, one stacking step higher, so the overlaps read as
     shingle lines. One solid, smooth leading panel (the front ``panel``
-    fraction of the chord, shoulder to ``panel_end`` of the span) encloses
-    the roots, so the feathers grow out from under it. ``quill_edge`` moves
+    fraction of the chord inboard, tapering to a point along the outer
+    primaries' leading edge at the tip) encloses the roots, so the feathers
+    grow out from under it; with a wrist it splits into overlapping arm and
+    hand pieces. ``panel_end`` is ignored (kept for old callers). ``quill_edge`` moves
     the dark shaft toward each blade's leading edge. Tips on the planform."""
     S = wing.span
     part = f"wing{p}"
@@ -1021,7 +1045,11 @@ def _shingle_wing(kit: Kit, wing, p: int, feathers: int = 8, width: float = 1.0,
     def on_outline(d):
         return np.array([np.interp(d, dist, outline[:, 0]), np.interp(d, dist, outline[:, 1])])
 
-    y_w = 0.50 * S                                  # wrist
+    folds = wing.wrist is not None
+    y_w = (wing.wrist if folds else 0.50) * S       # wrist
+    hand_part = f"hand{p}" if folds else part      # the hand swings about the wrist
+    if folds:
+        kit.wrists[p] = y_w
     n = int(np.clip(round(feathers), 4, 16))
     n_arm = max(2, int(round(0.45 * n)))
     n_hand = n - n_arm
@@ -1034,18 +1062,16 @@ def _shingle_wing(kit: Kit, wing, p: int, feathers: int = 8, width: float = 1.0,
     thick = 0.003 * c_root
     plain, shade, tinted, _ = _blade_ramps(kit)
     shaft_ramp = _shaft_ramp(kit, kit.rgb("wing"))
-    vanes, shafts = kit.mesh(part, "blade"), kit.mesh(part, "shell")
     if accent_edge is not None:                    # older keyword
         accent = "stripe" if accent_edge else "feather"
     accent_edge = accent == "stripe"
     accent = {"stripe": {n_arm - 1, n_arm}, "feather": {n_arm}}.get(accent, set())
     hand_root_end = 0.80 * S
+    outlines = []
 
     def panel_frac(y):              # chord fraction under the leading panel
         y = np.asarray(y, float)
-        f = panel * (1 - 0.30 * smoothstep(0.0, 0.9, np.clip(y, 0, None) / S))
-        return f * np.sqrt(np.clip(1 - ((y - 0.80 * S) / ((panel_end - 0.80) * S)).clip(0) ** 2,
-                                   0.02, 1))
+        return panel * (1 - 0.30 * smoothstep(0.0, 0.9, np.clip(y, 0, None) / S))
 
     def cover(y):                   # feather length hidden under the panel
         return float((panel_frac(y) - 0.03) * chord(y))
@@ -1070,47 +1096,119 @@ def _shingle_wing(kit: Kit, wing, p: int, feathers: int = 8, width: float = 1.0,
         root = np.array([float(le_x(y0)) - 0.01 * float(chord(y0)), y0, z])
         tipv = np.array([tip[0], tip[1], z])
         ramp = (tinted if k in accent and not accent_edge else (shade if k % 2 else plain))
-        _vane(vanes, root, tipv, w, ramp, notch=notch, thickness=thick,
+        where = part if group == "arm" else hand_part
+        vanes, shafts = kit.mesh(where, "blade"), kit.mesh(where, "shell")
+        outlines.append((where, _vane(vanes, root, tipv, w, ramp, notch=notch, thickness=thick,
               point=0.25 if group == "arm" else 0.45, shaft=shafts, shaft_ramp=shaft_ramp,
               quill=0.45, shaft_offset=0.38 if quill_edge else 0.0,
               shaft_from=0.7 * cover(y0) / float(np.linalg.norm(tipv - root)),
-              edge=kit.mesh(part, "shell") if accent_edge and k in accent else None,
-              edge_ramp=tinted)
-        kit.feathers.append(dict(part=part, group=group, index=k, root=root, tip=tipv, z=z))
+              edge=kit.mesh(where, "shell") if accent_edge and k in accent else None,
+              edge_ramp=tinted)))
+        kit.feathers.append(dict(part=where, group=group, index=k, root=root, tip=tipv, z=z))
 
-    # The leading panel: one solid, smooth shell surface over the front of
-    # the wing (shoulder to past the wrist, a quarter to a third of the
-    # chord) with a rounded leading edge. Its belly swallows the feather
-    # roots and its thin rear edge lies on the top of the feather stack, so
-    # the feathers visibly grow out from under it; no tube, no joints.
-    flight = [f for f in kit.feathers if f["part"] == part and f["group"] in ("arm", "hand")]
-    ry = np.array([f["root"][1] for f in flight])
-    top = np.array([f["z"] + eps for f in flight])          # each root and the one above it
-    bottom = np.array([f["z"] for f in flight])
-    order = np.argsort(ry)
-    y = np.r_[np.linspace(-0.04 * S, 0.80 * S, 30), np.linspace(0.81 * S, panel_end * S, 8)]
+    # The leading panel: one solid, smooth shell surface along the whole
+    # leading edge, root to tip, with a rounded nose. Inboard it covers the
+    # front ~third of the chord; past the last primary root it narrows to a
+    # fine point that follows the leading edge of the outermost primaries,
+    # always lying ahead of every feather edge. Its belly swallows the
+    # feather roots and its thin rear edge rests on the feather stack, so the
+    # feathers visibly grow out from under it.
+    pts = np.vstack([o for _, o in outlines])
+    hand_pts = np.vstack([o for w_, o in outlines[n_arm:]])
+    y_end = float(pts[:, 1].max()) - 0.004 * S
+    y = np.r_[np.linspace(-0.04 * S, hand_root_end, 40),
+              np.linspace(hand_root_end, y_end, 26)[1:]]
     yy = np.clip(y, 0, None)
     c = chord(yy)
-    frac = panel_frac(y)
-    le = le_x(yy) + 0.02 * c
-    te = le - frac * c
-    z_top = np.interp(yy, ry[order], top[order])
-    z_bot = np.interp(yy, ry[order], bottom[order])
-    th = np.maximum(0.14 * frac * c, 2 * (z_top - z_bot) + 0.010 * c_root)
-    th = th * np.clip(frac / (panel * 0.5), 0.15, 1)                      # thin at the tip
-    shell = kit.ramp(kit.rgb("body", 1.04), kit.rgb("body"), kit.rgb("belly"))
-    kit.mesh(part, "panel").wing_surface(y, le, te, th, 0.0, shell, z=z_top + 0.0004 * c_root,
-                                         top=(0.0, 0.5), bottom=(0.5, 1.0), n=12)
+    # Envelopes over a window wider than the smoothing below (running max,
+    # then a Gaussian), so the panel edge is smooth and still ahead of /
+    # above every feather.
+    win = 0.06 * S
+    base_le = le_x(yy) + 0.02 * c
+    excess = np.zeros(len(y))
+    z_hi = np.zeros(len(y))
+    z_lo = np.zeros(len(y))
+    for q, yq in enumerate(yy):
+        hs = np.abs(hand_pts[:, 1] - yq) < win
+        if hs.any() and yq > y_w:
+            excess[q] = max(0.0, float(hand_pts[hs, 0].max() + 0.012 * c_root
+                                       - np.interp(yq, yy, base_le)))
+        sel = np.abs(pts[:, 1] - yq) < win
+        if sel.any():
+            z_hi[q], z_lo[q] = pts[sel, 2].max(), pts[sel, 2].min()
+        else:
+            z_hi[q], z_lo[q] = (z_hi[q - 1], z_lo[q - 1]) if q else (0.0, 0.0)
+
+    def smooth(v, sigma=0.025 * S):
+        g = np.exp(-0.5 * ((yy[:, None] - yy[None]) / sigma) ** 2)
+        return (g @ v) / g.sum(1)
+
+    le = base_le + smooth(excess)
+    z_hi, z_lo = smooth(z_hi), smooth(z_lo)
+    frac = panel * (1 - 0.30 * smoothstep(0.0, 0.9, yy / S))
+    t_tip = np.clip((y - hand_root_end - 0.02 * S) / (y_end - hand_root_end - 0.02 * S), 0, 1)
+    taper = np.sqrt(np.clip(1 - t_tip ** 2, 0, 1))
+    te = le - np.maximum(frac * c * taper, 0.004 * c_root)
+    z_top = z_hi + 0.0004 * c_root + 0.5 * thick
+    th = np.maximum(0.14 * frac * c, 2 * (z_hi - z_lo) + 0.010 * c_root)
+    th = th * np.maximum(taper, 0.12)                                     # fine at the tip
+    shell = kit.ramp(kit.rgb("body"), _mix(kit.rgb("body"), kit.rgb("belly"), 0.5),
+                     kit.rgb("belly", 0.86))
+    _panel_split(kit, part, hand_part if folds else None, y, le, te, th, z_top, y_w, S, shell,
+                 top=(0.0, 0.75), bottom=(0.6, 1.0))
     # Shoulder fairing: a smooth body-coloured blister centred on the hinge
     # axis (stays seated while the wing flaps), blending panel into body.
     kit.mesh(part, "panel").blob((-0.08 * c_root, 0.0, float(z_top[0])),
                                  (0.34 * c_root, 0.08 * c_root, 0.06 * c_root), ramp=shell, subdiv=3)
 
 
+def _panel_split(kit: Kit, part: str, hand_part: str | None, y, le, te, th, z, y_w: float,
+                 S: float, ramp: float, top=(0.0, 0.75), bottom=(0.6, 1.0),
+                 finish: str = "panel") -> None:
+    """A leading panel (``wing_surface`` stations ``y``), split at the wrist
+    when the hand folds. The hand swings about the wrist point (x = 0,
+    y = ``y_w``), so the joint is a disc around it: inside the disc both
+    pieces are present (the hand piece slightly slimmer, hidden inside the
+    arm piece), outside it each piece keeps its side. Any fold keeps the
+    joint closed and the unfolded panel reads as one continuous surface."""
+    y, le, te, th, z = (np.asarray(v, float) for v in (y, le, te, th, z))
+
+    def piece(where, y0, y1, clip, scale):
+        ys = np.unique(np.r_[y[(y > y0) & (y < y1)], np.linspace(y0, y1, 9)])
+        f = lambda q: np.interp(ys, y, q)
+        le_, te_, th_, z_ = f(le), f(te), f(th), f(z)
+        if clip is not None:
+            lim = np.sqrt(np.clip(R * R - (ys - y_w) ** 2, 0, None))
+            inside = clip(ys)
+            new_le = np.where(inside, np.minimum(le_, lim), le_)
+            new_te = np.where(inside, np.maximum(te_, -lim), te_)
+            keep = new_le - new_te > 1e-4
+            ratio = (new_le - new_te) / np.maximum(le_ - te_, 1e-9)
+            ys, le_, te_, z_ = ys[keep], new_le[keep], new_te[keep], z_[keep]
+            th_ = (th_ * np.sqrt(np.clip(ratio, 0, 1)))[keep]
+        sc = scale(ys)
+        mid, half = 0.5 * (le_ + te_), 0.5 * (le_ - te_) * sc
+        kit.mesh(where, finish).wing_surface(ys, mid + half, mid - half, th_ * sc, 0.0, ramp,
+                                             z=z_, top=top, bottom=bottom, n=12)
+
+    if hand_part is None:
+        piece(part, y[0], y[-1], None, np.ones_like)
+        return
+    R = 1.03 * float(max(abs(np.interp(y_w, y, le)), abs(np.interp(y_w, y, te))))
+    piece(part, y[0], min(y_w + R, y[-1]), lambda q: q > y_w, np.ones_like)
+    # The hand piece is a little slimmer where the arm piece encloses it,
+    # back to full size where the arm piece ends (disc edge).
+    piece(hand_part, max(y_w - R, y[0]), y[-1], lambda q: q < y_w,
+          lambda q: 0.95 + 0.05 * smoothstep(y_w + 0.6 * R, y_w + R, q))
+
+
 def _shingle_tail(kit: Kit, base, length: float, count: int = 6, spread_deg: float = 22.0,
-                  width: float = 1.0, accent: str = "stripe") -> None:
+                  width: float = 1.0, accent: str = "stripe", fork: float = 0.0) -> None:
     """A wedge-to-fan tail of ``count`` broad shingled feathers: the central
-    pair on top, each outer feather one stacking step lower."""
+    pair on top, each outer feather one stacking step lower. ``fork`` > 0
+    lengthens the outer feathers (a forked swallow/swift tail). With a
+    fanning tail (``tail.fan_min`` < ``fan_max``) every feather is its own
+    part ``tail{k}``, which the simulation spreads with ``tail_fan``."""
     plain, shade, tinted, _ = _blade_ramps(kit)
     shaft_ramp = _shaft_ramp(kit, kit.rgb("wing"))
     half = (count - 1) / 2
@@ -1119,16 +1217,20 @@ def _shingle_tail(kit: Kit, base, length: float, count: int = 6, spread_deg: flo
         f = (k - half) / max(half, 1)
         a = math.radians(spread_deg) * f
         d = np.array([-math.cos(a), math.sin(a), -0.04])
-        lk = length * (1 - 0.12 * f * f)
+        lk = length * (1 - 0.12 * f * f) * (1 + fork * abs(f) ** 1.5) / (1 + 0.5 * fork)
         root = np.asarray(base, float) + [0, 0.25 * spacing * f, -0.012 * length * abs(f) * half]
         outer = abs(f) > 0.99
         ramp = tinted if outer and accent == "feather" else (shade if k % 2 else plain)
-        _vane(kit.mesh("body", "blade"), root, root + d * lk, 1.7 * width * spacing, ramp,
-              thickness=0.003 * length, point=0.2, shaft=kit.mesh("body", "shell"),
-              shaft_ramp=shaft_ramp,
-              edge=kit.mesh("body", "shell") if outer and accent == "stripe" else None,
+        part = f"tail{k}" if kit.spec.tail.fans else "body"
+        if part != "body":
+            kit.tail_roots[k] = (root, a)
+        _vane(kit.mesh(part, "blade"), root, root + d * lk,
+              1.7 * width * spacing * (1 - 0.35 * fork * abs(f)), ramp,
+              thickness=0.003 * length, point=0.2 + 0.5 * fork * abs(f),
+              shaft=kit.mesh(part, "shell"), shaft_ramp=shaft_ramp,
+              edge=kit.mesh(part, "shell") if outer and accent == "stripe" else None,
               edge_ramp=tinted)
-        kit.feathers.append(dict(part="body", group="tail", index=k, root=root,
+        kit.feathers.append(dict(part=part, group="tail", index=k, root=root,
                                  tip=root + d * lk, z=root[2]))
 
 
@@ -1168,7 +1270,7 @@ def _bionic_bird_body(kit: Kit) -> None:
     s = L / 0.45
     g = s * kit.prop("girth") * float(np.clip((spec.body.radius / L) / (0.04 / 0.45), 0.7, 1.4))
     hd, bk, tl = s * kit.prop("head"), s * kit.prop("beak"), s * kit.prop("tail")
-    shell = kit.ramp(_mix(kit.rgb("body"), (1, 1, 1), 0.3), kit.rgb("body"), kit.rgb("body"),
+    shell = kit.ramp(kit.rgb("body", 0.97), kit.rgb("body"), kit.rgb("body"),
                      kit.rgb("belly"), kit.rgb("belly", 0.92))
     m = kit.mesh("body", "shell")
     n = 0.058 * bk                  # nose length beyond the crown
@@ -1184,6 +1286,101 @@ def _bionic_bird_body(kit: Kit) -> None:
     _shingle_tail(kit, (-0.105 * s, 0.0, 0.012 * s), 0.19 * tl,
                   count=int(np.clip(round(kit.prop("tail_feathers", 6)), 3, 12)),
                   accent=kit.spec.visual.accent or "stripe")
+
+
+def _bionic_swift_body(kit: Kit) -> None:
+    """Robot swift: a slim torpedo shell (blunt rounded head, no face
+    detail) and a deeply forked blade tail that fans with ``tail_fan``.
+    Reference: a 0.16 m swift."""
+    spec = kit.spec
+    L = spec.body.length
+    s = L / 0.16
+    g = s * kit.prop("girth") * float(np.clip((spec.body.radius / L) / (0.014 / 0.16), 0.7, 1.4))
+    hd, tl = s * kit.prop("head"), s * kit.prop("tail")
+    shell = kit.ramp(_mix(kit.rgb("body"), (1, 1, 1), 0.25), kit.rgb("body"), kit.rgb("body"),
+                     kit.rgb("belly"), kit.rgb("belly", 0.9))
+    loft(kit.mesh("body", "shell"),
+         [(-0.072 * s, 0.003 * s, 0.003 * g, 0.0025 * g), (-0.052 * s, 0.002 * s, 0.0085 * g, 0.0075 * g),
+          (-0.022 * s, 0.000, 0.0135 * g, 0.0128 * g), (0.008 * s, 0.000, 0.0150 * g, 0.0142 * g),
+          (0.034 * s, 0.001 * s, 0.0138 * g, 0.0130 * g), (0.054 * s, 0.002 * s, 0.0112 * hd, 0.0105 * hd),
+          (0.067 * s, 0.0022 * s, 0.0080 * hd, 0.0074 * hd), (0.075 * s, 0.002 * s, 0.0045 * hd, 0.0040 * hd),
+          (0.0785 * s, 0.0017 * s, 0.0018 * hd, 0.0016 * hd), (0.0800 * s, 0.0016 * s, 0.0003 * hd, 0.0003 * hd)],
+         shell, sides=28, n=100)
+    _shingle_tail(kit, (-0.050 * s, 0.0, 0.003 * s), 0.070 * tl,
+                  count=int(np.clip(round(kit.prop("tail_feathers", 6)), 3, 12)), spread_deg=14,
+                  width=0.8, accent=kit.spec.visual.accent or "stripe", fork=1.4)
+
+
+def _swift_wing(kit: Kit, wing, p: int, ribs: int = 7) -> None:
+    """Long, narrow, sickle-shaped swift wing on the model's planform: one
+    solid shell leading panel (front ~30 % of the chord, rounded leading
+    edge) and behind it a thin translucent skin stretched over a few dark
+    ribs; a pointed tip. With a wrist joint the hand (panel, skin and
+    ribs outboard of the wrist) is a separate part that the simulation
+    swings back by the fold angle. Muted accent: a thin stripe along the
+    panel's rear edge at the wrist."""
+    S = wing.span
+    part = f"wing{p}"
+    folds = wing.wrist is not None
+    y_w = (wing.wrist if folds else 0.5) * S
+    hand_part = f"hand{p}" if folds else part
+    if folds:
+        kit.wrists[p] = y_w
+
+    def chord(y):
+        u = np.clip(np.asarray(y, float) / S, 0, 1)
+        tip = np.sqrt(np.clip(1 - ((u - 0.80) / 0.20).clip(0) ** 2, 0.0, 1))
+        return np.asarray(wing.chord_at(np.clip(np.asarray(y, float), 0, S)), float) * np.maximum(tip, 0.02)
+
+    c_root = float(chord(0.0))
+
+    def le_x(y):
+        u = np.clip(np.asarray(y, float) / S, 0, 1)
+        return 0.28 * c_root - 0.55 * c_root * smoothstep(0.30, 1.0, u) ** 1.6
+
+    frac = 0.30
+    th_skin = 0.012 * c_root
+    shell = kit.ramp(kit.rgb("body"), _mix(kit.rgb("body"), kit.rgb("belly"), 0.5),
+                     kit.rgb("belly", 0.88))
+    skin = kit.ramp(_mix(kit.rgb("wing"), kit.rgb("belly"), 0.5), kit.rgb("wing"), kit.rgb("wing"))
+    rib = _shaft_ramp(kit, kit.rgb("wing"))
+    acc = kit.rgb("accent")
+    tinted = kit.ramp(acc * 0.85, acc)
+    y = np.linspace(-0.03 * S, 0.995 * S, 60)
+    yy = np.clip(y, 0, None)
+    c, le = chord(yy), le_x(yy)
+    _panel_split(kit, part, hand_part if folds else None, y, le, le - frac * c,
+                 np.maximum(0.13 * frac * c, 0.02 * c_root), np.zeros_like(y), y_w, S, shell,
+                 top=(0.0, 0.55), bottom=(0.5, 1.0))
+    for (y0, y1, where) in ((-0.03 * S, y_w, part), (y_w, 0.995 * S, hand_part)):
+        y = np.linspace(y0, y1, max(int(48 * (y1 - y0) / S), 6))
+        yy = np.clip(y, 0, None)
+        c, le = chord(yy), le_x(yy)
+        kit.mesh(where, "blade").wing_surface(y, le - 0.7 * frac * c, le - c,
+                                              th_skin * np.ones_like(y), 0.0, skin, n=6)
+    # Ribs: radiating dark spars from under the panel to the trailing edge.
+    n_r = int(np.clip(round(ribs), 3, 12))
+    for j in range(n_r):
+        u = 0.06 + 0.86 * (j / (n_r - 1)) ** 0.85
+        y0 = u * S
+        c0 = float(chord(y0))
+        t = np.linspace(0, 1, 8)
+        x = float(le_x(y0)) - frac * c0 * 0.8 - t * c0 * (1 - 0.8 * frac) * 0.92
+        yr = y0 + t * c0 * 0.35 * u                     # outer ribs fan toward the tip
+        path = np.stack([x, yr, np.full_like(t, 0.5 * th_skin + 0.0015 * c_root)], 1)
+        where = part if y0 < y_w else hand_part
+        kit.mesh(where, "shell").tube(path, 0.018 * c_root * (1 - 0.5 * t), rib, sides=6)
+    # Accent: a thin stripe along the panel's rear edge, both faces, near
+    # the wrist (a tidy block on the arm side).
+    y = np.linspace(0.62 * y_w, 0.98 * y_w, 12)
+    c = chord(y)
+    path = np.stack([le_x(y) - frac * c - 0.05 * c, y, np.zeros_like(y)], 1)
+    for lift in (1, -1):
+        kit.mesh(part, "shell").ribbon(path + [0, 0, lift * (0.5 * th_skin + 0.0006 * c_root)],
+                                       0.06 * c, [0, 0, 1], tinted, thickness=0.001 * c_root)
+    # Shoulder fairing, and a smooth wrist knuckle over the fold joint.
+    kit.mesh(part, "panel").blob((0.05 * c_root, 0.0, 0.0), (0.35 * c_root, 0.08 * c_root,
+                                                            0.07 * c_root), ramp=shell, subdiv=3)
 
 
 def _bionic_hummingbird_body(kit: Kit) -> None:
@@ -1498,7 +1695,8 @@ def _membrane_wing(kit: Kit, wing, look: MembraneLook, skin: MeshBuilder,
 # =====================================================================================
 
 BODIES = {"bird": _bird_body, "mecha_bird": lambda kit: _bird_body(kit, mecha=True),
-          "bionic_bird": _bionic_bird_body, "bionic_hummingbird": _bionic_hummingbird_body,
+          "bionic_bird": _bionic_bird_body, "bionic_swift": _bionic_swift_body,
+          "bionic_hummingbird": _bionic_hummingbird_body,
           "bionic_dragonfly": _bionic_dragonfly_body, "hummingbird": _hummingbird_body,
           "dragonfly": _dragonfly_body, "generic": _generic_body}
 
@@ -1513,6 +1711,50 @@ class Visuals:
     body: str
     wings: list[str]
     files: dict = field(default_factory=dict)
+    #: Folding hands: ``hands[i]`` = geoms of mocap body ``hand{i}`` (same
+    #: order as ``wings``; "" without a wrist joint), in a frame parallel to
+    #: the wing frame with its origin at the wrist, ``wrist[i]`` metres out
+    #: along the span. ``Simulation.update_visuals`` swings it by the fold.
+    hands: list = field(default_factory=list)
+    wrist: list = field(default_factory=list)
+    #: Fanning tail: ``tail[k]`` = geoms of mocap body ``tail{k}`` (body
+    #: frame axes, origin at ``tail_root[k]``), whose spread angle
+    #: ``tail_angle[k]`` (rad, about body z) scales with ``tail_fan``.
+    tail: list = field(default_factory=list)
+    tail_root: list = field(default_factory=list)
+    tail_angle: list = field(default_factory=list)
+
+
+def moving_part_poses(vis: Visuals, pos, R, root, span, chord, hand_span, tail_fan: float):
+    """World poses of the moving visual parts: yields (mocap body name,
+    position, rotation matrix). ``pos``/``R`` = fuselage pose; ``root``,
+    ``span``, ``chord``, ``hand_span`` = (W, 3) wing hinges and unit vectors
+    in the body frame (``hand_span`` = span direction of the hand after the
+    fold, as ``Simulation.wing_visual_state``); ``tail_fan`` = tail area
+    factor. Hands: the wing frame swung about the wrist by the rotation
+    taking the arm span to the hand span. Tail feathers: spread angle
+    scales with ``tail_fan`` (area of a fan ~ its angle)."""
+    pos, R = np.asarray(pos, float), np.asarray(R, float)
+    for i, geoms in enumerate(vis.hands):
+        if not geoms:
+            continue
+        s_arm, s_hand = np.asarray(span[i], float), np.asarray(hand_span[i], float)
+        basis = np.column_stack((chord[i], s_arm, np.cross(chord[i], s_arm)))
+        axis = np.cross(s_arm, s_hand)
+        n = float(np.linalg.norm(axis))
+        if n > 1e-9:
+            basis = _axis_angle(axis / n, math.atan2(n, float(s_arm @ s_hand))) @ basis
+        yield f"hand{i}", pos + R @ (np.asarray(root[i], float) + vis.wrist[i] * s_arm), R @ basis
+    for k, (r0, angle) in enumerate(zip(vis.tail_root, vis.tail_angle)):
+        a = -angle * (tail_fan - 1.0)                   # feather heading: pi - angle
+        ca, sa = math.cos(a), math.sin(a)
+        yield f"tail{k}", pos + R @ np.asarray(r0, float), R @ np.array([[ca, -sa, 0], [sa, ca, 0],
+                                                                         [0, 0, 1.0]])
+
+
+def _axis_angle(k, a: float) -> np.ndarray:
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
 
 
 def style_of(spec: ModelSpec) -> str:
@@ -1541,6 +1783,7 @@ def _build(spec: ModelSpec) -> Visuals:
     assets: list[str] = []
     body_xml: list[str] = []
     wing_xml: list[list[str]] = [[] for _ in range(2 * len(spec.wings))]
+    hand_xml: list[list[str]] = [[] for _ in range(2 * len(spec.wings))]
 
     if vis.body_mesh is None:
         BODIES[style](kit)
@@ -1552,6 +1795,8 @@ def _build(spec: ModelSpec) -> Visuals:
                 _shingle_wing(kit, wing, p, feathers=kit.prop("feathers", 8),
                               width=kit.prop("feather_width", 1.0),
                               accent=vis.accent or "stripe")
+            elif style == "bionic_swift":
+                _swift_wing(kit, wing, p, ribs=kit.prop("feathers", 7))
             elif style == "bionic_hummingbird":
                 _lamella_wing(kit, wing, p, blades=9, arm_end=0.55, accent=(1,), fingers=0,
                               arch=0.02, tip_round=0.25)
@@ -1577,7 +1822,7 @@ def _build(spec: ModelSpec) -> Visuals:
                   f'shininess="0.5"/>')
     wing_rgba = kit.rgba("wing")
     assets.append(f'<material name="{PREFIX}blade" texture="{PREFIX}palette" '
-                  f'rgba="1 1 1 {wing_rgba[3]:.3g}" specular="0.08" shininess="0.1" emission="0.18"/>')
+                  f'rgba="1 1 1 {wing_rgba[3]:.3g}" specular="0.08" shininess="0.1" emission="0.10"/>')
     assets.append(f'<material name="{PREFIX}membrane" rgba="{_f(wing_rgba)}" specular="0.6" '
                   f'shininess="0.9"/>')
 
@@ -1592,6 +1837,14 @@ def _build(spec: ModelSpec) -> Visuals:
             continue
         if part == "body":
             body_xml.append(mesh_geom(f"{PREFIX}body_{finish}", mesh, finish))
+        elif part.startswith("tail"):
+            continue
+        elif part.startswith("hand"):
+            p = int(part[4:])
+            local = mesh.translated((0.0, -kit.wrists[p], 0.0))
+            hand_xml[2 * p].append(mesh_geom(f"{PREFIX}{part}l_{finish}", local, finish))
+            hand_xml[2 * p + 1].append(mesh_geom(f"{PREFIX}{part}r_{finish}", local.mirrored_z(),
+                                                 finish))
         else:
             p = int(part[4:])
             wing_xml[2 * p].append(mesh_geom(f"{PREFIX}{part}l_{finish}", mesh, finish))
@@ -1635,8 +1888,19 @@ def _build(spec: ModelSpec) -> Visuals:
                     f'material="{material}" pos="{_f(pos)}" euler="{_f(euler)}" contype="0" '
                     f'conaffinity="0" group="1"/>')
 
+    tails = sorted(kit.tail_roots)
+    tail_xml = []
+    for k in tails:
+        root = np.asarray(kit.tail_roots[k][0], float)
+        tail_xml.append("".join(mesh_geom(f"{PREFIX}{part}_{finish}", mesh.translated(-root), finish)
+                                for (part, finish), mesh in kit.parts.items()
+                                if part == f"tail{k}" and len(mesh)))
     return Visuals(assets="".join(assets), body="".join(body_xml),
-                   wings=["".join(w) for w in wing_xml], files=files)
+                   wings=["".join(w) for w in wing_xml], files=files,
+                   hands=["".join(h) for h in hand_xml],
+                   wrist=[kit.wrists.get(i // 2, 0.0) for i in range(len(wing_xml))],
+                   tail=tail_xml, tail_root=[tuple(kit.tail_roots[k][0]) for k in tails],
+                   tail_angle=[float(kit.tail_roots[k][1]) for k in tails])
 
 
 def debug_colors(model, alpha: float = 0.8) -> None:

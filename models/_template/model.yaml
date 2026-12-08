@@ -156,9 +156,11 @@ visual:                         # optional, COSMETIC ONLY: how the model is draw
                                 #   mass, inertia, contact, aerodynamics or score. Leave it out
                                 #   for the generic look (lofted fuselage, translucent wings).
   style: generic                # generic | bird | mecha_bird | hummingbird | dragonfly, or a
-                                #   robot "bionic" look: bionic_bird | bionic_hummingbird |
-                                #   bionic_dragonfly (glossy shell, wings of separate
-                                #   translucent feather blades or veined membranes)
+                                #   robot "bionic" look: bionic_bird | bionic_swift |
+                                #   bionic_hummingbird | bionic_dragonfly (glossy shell, a solid
+                                #   leading panel, translucent feather blades, ribbed skin or
+                                #   veined membranes). Wings with a wrist fold their hand and a
+                                #   fanning tail spreads, exactly as simulated.
                                 #   (an unknown style warns and draws generic). Every style is
                                 #   sized from body.length / body.radius and drawn on YOUR wing
                                 #   planform (span, chord, taper), moving exactly as simulated.
@@ -176,7 +178,8 @@ visual:                         # optional, COSMETIC ONLY: how the model is draw
     tail: 1.0
     girth: 1.0
     # posture_deg: 0            # cosmetic body tilt, nose up (hummingbird default 32)
-    # feathers: 8               # bionic_bird: flight feathers per wing (3-16), tail_feathers
+    # feathers: 8               # bionic_bird: flight feathers per wing (3-16; bionic_swift:
+    #                           #   wing ribs), tail_feathers
     #                           #   (3-16, default 6), feather_width (overlap factor, 1.0)
   # body_mesh: body.obj         # your own mesh files (.obj / .stl / .msh) in this folder
   # wing_mesh:                  #   instead of the procedural parts. Wing mesh frame: x =

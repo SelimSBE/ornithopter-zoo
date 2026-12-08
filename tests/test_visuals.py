@@ -1,3 +1,4 @@
+import math
 """Procedural visual models (ornizoo.visuals) and the ``visual:`` block."""
 
 from pathlib import Path
@@ -174,13 +175,27 @@ def test_bionic_bird_shingled_feathers(count):
     assert all(0 < s0 - s1 < 0.01 * wing.chord for s0, s1 in zip(stack, stack[1:]))
     # One solid leading panel encloses every feather root (above and below
     # it, around it in x): the feathers grow out from under the panel.
-    panel = np.vstack(kit.parts[("wing0", "panel")]._v)
+    panel = np.vstack([v for part in ("wing0", "hand0") if (part, "panel") in kit.parts
+                       for v in kit.parts[(part, "panel")]._v])
+    if wing.wrist is not None:      # the folding hand carries the primaries
+        y_w = wing.wrist * wing.span
+        assert {f["part"] for f in flight if f["group"] == "hand"} == {"hand0"}
+        assert kit.wrists[0] == pytest.approx(y_w)
     for f in flight:
         x, y, z = f["root"]
         near = panel[np.abs(panel[:, 1] - y) < 0.02 * wing.span]
         assert near[:, 0].min() < x < near[:, 0].max()
         assert near[:, 2].min() < z < near[:, 2].max()
     assert panel[:, 2].max() - min(stack) < 0.15 * wing.chord          # a slim shell
+    # The panel carries the leading edge to the tip: no blade lies ahead of it.
+    assert panel[:, 1].max() > 0.95 * wing.span
+    blades = np.vstack([v for part in ("wing0", "hand0") if (part, "blade") in kit.parts
+                        for v in kit.parts[(part, "blade")]._v])
+    for y0 in np.linspace(0.05, 0.95, 19) * wing.span:
+        b = blades[np.abs(blades[:, 1] - y0) < 0.01 * wing.span]
+        pn = panel[np.abs(panel[:, 1] - y0) < 0.02 * wing.span]
+        if len(b):
+            assert b[:, 0].max() <= pn[:, 0].max() + 1e-4
     assert not [f for f in kit.feathers if f["group"] == "covert"]
     assert len([f for f in kit.feathers if f["group"] == "tail"]) == 5
     build_model(spec)                                    # compiles
@@ -202,3 +217,53 @@ def test_bionic_bird_accent_styles(accent):
     assert spec.visual.accent == accent
     build_model(spec)
     assert ModelSpec.from_yaml(MODELS / "crow").visual.accent == "stripe"
+
+
+def test_bionic_swift_style():
+    """bionic_swift: slim shell, solid panel plus ribbed skin, a forked
+    tail; the swift's wrist makes the hand a separate folding part and its
+    fanning tail separate feather parts."""
+    spec = ModelSpec.from_yaml(ROOT / "models" / "swift")
+    assert spec.visual.style == "bionic_swift"
+    vis = visuals.build(spec)
+    assert all(vis.hands) and len(vis.hands) == 2
+    assert vis.wrist[0] == pytest.approx(spec.wings[0].wrist * spec.wings[0].span)
+    assert len(vis.tail) == 6 and len(vis.tail_angle) == 6
+    tails = sorted(vis.tail_angle)
+    assert tails[0] < 0 < tails[-1]
+    build_model(spec)
+
+
+@pytest.mark.parametrize("model", ["crow", "swift"])
+def test_moving_parts_follow_the_simulation(model):
+    """The hand mocap body sits at the simulated wrist and points along the
+    simulated hand span; the tail feathers spread with tail_fan."""
+    spec = ModelSpec.from_yaml(ROOT / "models" / model)
+    sim = Simulation(spec)
+    for _ in range(20):
+        sim.step()
+    # Force a fold and a tail spread through the snapshot the viewer reads.
+    geo = dict(sim._geo_last)
+    span = geo["span"][0]
+    chord = sim._frames[1][0]
+    k = np.cross(chord, span)
+    a = math.radians(40.0)
+    geo["hand_span"] = geo["hand_span"].copy()
+    geo["hand_span"][0] = math.cos(a) * span + math.sin(a) * np.cross(k / np.linalg.norm(k), span)
+    sim._geo_last = geo
+    sim._tail_fan = spec.tail.fan_max
+    sim.update_visuals()
+    d, m = sim.data, sim.model
+    R = d.xmat[sim.body_id].reshape(3, 3)
+    hb = m.body("hand0").id
+    vis = visuals.build(spec)
+    wrist = d.qpos[:3] + R @ (sim.kin.root[0] + vis.wrist[0] * span)
+    assert np.allclose(d.xpos[hb], wrist, atol=1e-9)
+    hand_y = d.xmat[hb].reshape(3, 3)[:, 1]
+    assert np.allclose(hand_y, R @ geo["hand_span"][0], atol=1e-6)
+    # Outer tail feather swung out by angle * (fan - 1).
+    k_out = int(np.argmax(vis.tail_angle))
+    tb = m.body(f"tail{k_out}").id
+    Rt = R.T @ d.xmat[tb].reshape(3, 3)
+    yaw = math.atan2(Rt[1, 0], Rt[0, 0])
+    assert yaw == pytest.approx(-vis.tail_angle[k_out] * (spec.tail.fan_max - 1), abs=1e-6)

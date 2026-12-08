@@ -127,6 +127,12 @@ def build_mjcf(spec: ModelSpec) -> str:
     vis = visuals.build(spec)
     wing_bodies = "".join(f'<body name="wing{i}" mocap="true">{geoms}</body>'
                           for i, geoms in enumerate(vis.wings))
+    # Moving visual parts (folding hands, fanning tail feathers): more mocap
+    # bodies, posed by Simulation.update_visuals.
+    wing_bodies += "".join(f'<body name="hand{i}" mocap="true">{geoms}</body>'
+                           for i, geoms in enumerate(vis.hands) if geoms)
+    wing_bodies += "".join(f'<body name="tail{k}" mocap="true">{geoms}</body>'
+                           for k, geoms in enumerate(vis.tail))
     hull = (f'type="capsule" fromto="{-half} 0 0 {half} 0 0" size="{r}"' if half > 0
             else f'type="sphere" size="{r}"')
     sun = np.array([-0.45, 0.35, -1.0])
@@ -144,7 +150,7 @@ def build_mjcf(spec: ModelSpec) -> str:
     <global offwidth="1920" offheight="1080"/>
     <map znear="0.005" zfar="5000" haze="0.4" shadowclip="1.2" shadowscale="0.6"/>
     <quality shadowsize="4096" offsamples="8"/>
-    <headlight ambient="0.32 0.34 0.38" diffuse="0.28 0.28 0.28" specular="0.08 0.08 0.08"/>
+    <headlight ambient="0.24 0.26 0.30" diffuse="0.15 0.15 0.15" specular="0.06 0.06 0.06"/>
     <rgba haze="0.80 0.86 0.92 1"/>
   </visual>
   <asset>
@@ -165,7 +171,7 @@ def build_mjcf(spec: ModelSpec) -> str:
       <geom name="hull" {hull} group="3" rgba=".85 .8 .6 1"/>
       {vis.body}
       <light name="sun" mode="trackcom" directional="true" castshadow="true" pos="{sun_pos}"
-             dir="{sun_dir}" diffuse="0.95 0.90 0.82" specular="0.5 0.5 0.5"/>
+             dir="{sun_dir}" diffuse="0.80 0.77 0.70" specular="0.4 0.4 0.4"/>
     </body>
     {wing_bodies}
   </worldbody>
@@ -252,6 +258,11 @@ class Simulation:
         self.induced = InducedFlow(spec, self.kin)
         self._wing_mocap = [self.model.body(f"wing{i}").mocapid[0]
                             for i in range(self.kin.n_wings)]
+        from . import visuals
+        self._vis = visuals.build(spec)
+        self._moving_mocap = {name: self.model.body(name).mocapid[0] for name in
+                              [f"hand{i}" for i, g in enumerate(self._vis.hands) if g]
+                              + [f"tail{k}" for k in range(len(self._vis.tail))]}
 
         self.dt = spec.physics_dt
         self.substeps = spec.substeps
@@ -592,6 +603,16 @@ class Simulation:
             basis = np.column_stack((chord[i], span[i], np.cross(chord[i], span[i])))
             d.mocap_pos[mocap] = d.qpos[:3] + R @ self.kin.root[i]
             mujoco.mju_mat2Quat(quat, (R @ basis).ravel())
+            d.mocap_quat[mocap] = quat
+        # Folding hands and fanning tail feathers (see visuals.moving_part_poses).
+        from . import visuals
+        geo = self._geo_last
+        for name, pos, rot in visuals.moving_part_poses(
+                self._vis, d.qpos[:3], R, self.kin.root, span, chord, geo["hand_span"],
+                self._tail_fan):
+            mocap = self._moving_mocap[name]
+            d.mocap_pos[mocap] = pos
+            mujoco.mju_mat2Quat(quat, rot.ravel())
             d.mocap_quat[mocap] = quat
         mujoco.mj_kinematics(self.model, d)
 

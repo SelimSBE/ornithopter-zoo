@@ -1,20 +1,25 @@
 """Run the whole realistic-render pipeline: export, Blender, media.
 
     python tools/blender/render_all.py                    # every model -> docs/media/render/
-    python tools/blender/render_all.py --only crow --skip-stills
-    python tools/blender/render_all.py --media-only       # rebuild GIF/MP4/montages from renders
+    python tools/blender/render_all.py --only crow --skip-clips
+    python tools/blender/render_all.py --media-only       # rebuild GIF/WebP/montages from renders
 
-For each model in :data:`SHOTS`: export the flight (``python -m
-ornizoo.export``), render the clip (EEVEE), the 1920x1080 hero still
-(Cycles) and, for the crow, the stroboscopic sequence still, in Blender
-(``tools/blender/render_flight.py``); then write ``<model>.png``,
-``<model>.mp4``, ``<model>.gif`` (<= 6 MB) and the ``hero`` montages into
-``docs/media/render/``. Work files go to ``--work`` (default
-``<cache>/render``), never into the repository.
+For each model in :data:`SHOTS`: export its flights (``python -m
+ornizoo.export``), then in Blender (``tools/blender/render_flight.py``,
+Cycles) render the nature clip, the 1920x1080 nature still, the 1920x1080
+studio still and, for the crow, the stroboscopic sequence still; then the
+studio group shot (:data:`GROUP`). Media written to ``docs/media/render/``:
+``<model>.png``, ``<model>_studio.png``, ``<model>.mp4``, ``<model>.gif``
+(<= 6 MB), ``<model>.webp``, ``crow_sequence.png``, ``studio_group.png``,
+``hero.png`` (= the group shot) and ``hero.gif`` (2x2 montage of the clips).
+Work files go to ``--work`` (default ``<cache>/render``), never into the
+repository.
 
 Blender is looked up in this order: ``--blender``, ``$BLENDER``, the cache
-(``<cache>/blender/*/blender[.exe]``), ``PATH``. Assets must have been
-fetched with ``python tools/fetch_assets.py``.
+(``<cache>/blender/*/blender[.exe]``), the usual install folders
+(``C:\\Program Files\\Blender Foundation\\Blender*``, newest first;
+``/Applications/Blender.app``; ``/usr/bin``, ``/snap/bin``), then ``PATH``.
+Assets must have been fetched with ``python tools/fetch_assets.py``.
 """
 
 from __future__ import annotations
@@ -35,16 +40,52 @@ sys.path.insert(0, str(REPO / "tools"))
 
 from fetch_assets import default_cache  # noqa: E402
 
-#: Per model: flight, scene, clip window (flight seconds), slow-motion
-#: factor, still time, extra stills.
+#: Per model: the flights to export (name -> challenge, seconds) and the
+#: renders. Times are flight seconds. ``clip``: nature clip (slow motion
+#: factor, resolution); ``still``: nature still at ``time`` (the nearest
+#: wings-spread instant unless ``exact``); ``studio``: studio still.
 SHOTS = {
-    "hummingbird": dict(challenge="tour", seconds=7.0, scene="garden", start=1.2, clip=2.0,
-                        slowmo=2.5, still_time=2.2),
-    "dragonfly": dict(challenge="tour", seconds=7.0, scene="pond", start=1.0, clip=2.5,
-                      slowmo=2.0, still_time=2.0),
-    "crow": dict(challenge="agility", seconds=6.0, scene="meadow", start=0.5, clip=5.0,
-                 slowmo=1.0, still_time=2.5, sequence=dict(start=1.0, clip=2.6, n=8)),
+    "hummingbird": dict(
+        flights={"tour": ("tour", 7.0)},
+        clip=dict(flight="tour", scene="garden", start=1.2, seconds=2.0, slowmo=2.5,
+                  res="1280x720"),
+        still=dict(flight="tour", scene="garden", start=1.2, seconds=2.0, time=2.2),
+        studio=dict(flight="tour", start=1.0, seconds=2.5, time=2.2)),
+    "dragonfly": dict(
+        flights={"tour": ("tour", 7.0)},
+        clip=dict(flight="tour", scene="pond", start=1.0, seconds=2.5, slowmo=2.0,
+                  res="1280x720"),
+        still=dict(flight="tour", scene="pond", start=1.0, seconds=2.5, time=2.0),
+        studio=dict(flight="tour", start=1.0, seconds=2.5, time=2.2)),
+    "crow": dict(
+        flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
+        clip=dict(flight="agility", scene="meadow", start=0.5, seconds=4.0, slowmo=1.0,
+                  res="960x540"),
+        # mid-downstroke, banked towards the camera: the top of the spread
+        # wings, the fingers and the tail fan read against the hills
+        still=dict(flight="agility", scene="meadow", start=0.5, seconds=5.0, time=1.875,
+                   exact=True, camera="azimuth=70,elevation=-6,distance=2.4,look_sigma=0.05"),
+        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.08, exact=True),
+        sequence=dict(flight="agility", scene="meadow", start=1.0, seconds=2.6, n=8)),
+    "swift": dict(
+        flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
+        clip=dict(flight="agility", scene="hills", start=0.5, seconds=4.0, slowmo=1.0,
+                  res="960x540"),
+        still=dict(flight="agility", scene="hills", start=0.5, seconds=5.0, time=2.5),
+        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.4)),
 }
+
+#: Studio group shot: the crow (main, posed at ``time``) and the others
+#: frozen at a wings-spread instant of their own flights, placed in the
+#: crow's heading frame (fwd, left, up in metres; yaw in degrees). The small
+#: models are scaled up (last number) so they read next to the crow: the
+#: group shot is NOT to scale (say so wherever it is shown).
+GROUP = dict(
+    main=("crow", "free"), start=1.0, seconds=2.5, time=2.08,
+    camera="azimuth=35,elevation=18,distance=4.0,fstop=16,orbit=0,look_z=-0.2",
+    extras=[("swift", "free", 2.4, 0.562, -0.278, 0.05, -10, 1.6),
+            ("dragonfly", "tour", 2.2, -0.07, 0.622, 0.0, 10, 1.8),
+            ("hummingbird", "tour", 2.2, 0.491, 0.344, -0.2, 20, 2.8)])
 MEDIA = REPO / "docs" / "media" / "render"
 GIF_MAX = 6_000_000
 
@@ -102,12 +143,14 @@ def make_media(work: Path, names, fps: float):
     from ornizoo.showcase import save_gif, save_webp
     from PIL import Image
     MEDIA.mkdir(parents=True, exist_ok=True)
-    clips, stills = {}, {}
+    clips = {}
     for name in names:
         d = work / name
-        if (d / "still" / "still.png").exists():
-            shutil.copyfile(d / "still" / "still.png", MEDIA / f"{name}.png")
-            stills[name] = np.asarray(Image.open(MEDIA / f"{name}.png").convert("RGB"))
+        for sub, dest in (("still", f"{name}.png"), ("studio", f"{name}_studio.png"),
+                          ("sequence", f"{name}_sequence.png")):
+            src = d / sub / ("sequence.png" if sub == "sequence" else "still.png")
+            if src.exists():
+                shutil.copyfile(src, MEDIA / dest)
         if (d / "clip" / "clip.mp4").exists():
             shutil.copyfile(d / "clip" / "clip.mp4", MEDIA / f"{name}.mp4")
         fr = frames(d / "clip" / "frames")
@@ -116,17 +159,16 @@ def make_media(work: Path, names, fps: float):
             clips[name] = small
             save_gif(small, MEDIA / f"{name}.gif", fps, max_bytes=GIF_MAX, focus=True)
             save_webp(small, MEDIA / f"{name}.webp", fps)
-        if (d / "sequence" / "sequence.png").exists():
-            shutil.copyfile(d / "sequence" / "sequence.png", MEDIA / f"{name}_sequence.png")
-    order = [n for n in ("hummingbird", "dragonfly", "crow") if n in stills]
-    if order:
-        panel = [resize(stills[n], 640) for n in order]
-        Image.fromarray(np.concatenate(panel, 1)).save(MEDIA / "hero.png", optimize=True)
-    order = [n for n in ("hummingbird", "dragonfly", "crow") if n in clips]
-    if order:
+    group = work / "group" / "still.png"
+    if group.exists():
+        shutil.copyfile(group, MEDIA / "studio_group.png")
+        shutil.copyfile(group, MEDIA / "hero.png")
+    order = [n for n in ("crow", "swift", "dragonfly", "hummingbird") if n in clips]
+    if len(order) == 4:
         n = min(len(clips[k]) for k in order)
-        panels = [[resize(f, 400) for f in clips[k][:n]] for k in order]
-        montage = [np.concatenate([p[i] for p in panels], 1) for i in range(n)]
+        tiles = {k: [resize(f, 400) for f in clips[k][:n]] for k in order}
+        montage = [np.concatenate([np.concatenate([tiles[a][i], tiles[b][i]], 1)
+                                   for a, b in (order[:2], order[2:])], 0) for i in range(n)]
         save_gif(montage, MEDIA / "hero.gif", fps, max_bytes=GIF_MAX)
     for p in sorted(MEDIA.iterdir()):
         print(f"{p.stat().st_size / 1e6:7.2f} MB  {p}")
@@ -135,51 +177,76 @@ def make_media(work: Path, names, fps: float):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--blender", default=None)
-    ap.add_argument("--only", action="append", default=[])
+    ap.add_argument("--only", action="append", default=[],
+                    help="model name, or 'group' (repeatable)")
     ap.add_argument("--work", type=Path, default=None)
     ap.add_argument("--skip-clips", action="store_true")
     ap.add_argument("--skip-stills", action="store_true")
+    ap.add_argument("--skip-export", action="store_true", help="reuse exported flights")
     ap.add_argument("--media-only", action="store_true")
     ap.add_argument("--fps", type=float, default=30.0)
-    ap.add_argument("--res", default="1280x720")
     args = ap.parse_args(argv)
 
     cache = default_cache()
     work = args.work or cache / "render"
-    names = args.only or list(SHOTS)
+    names = [n for n in (args.only or list(SHOTS) + ["group"]) if n != "group"]
+    do_group = not args.only or "group" in args.only
     if not args.media_only:
         blender = find_blender(args.blender, cache)
         script = REPO / "tools" / "blender" / "render_flight.py"
-        for name in names:
-            shot = SHOTS[name]
+        bl = [blender, "-b", "--factory-startup", "-P", script, "--"]
+
+        def flight(model, fname):
+            return work / model / f"{fname}.npz"
+
+        export_names = set(names) | ({"crow"} | {e[0] for e in GROUP["extras"]}
+                                     if do_group else set())
+        for name in sorted(export_names):
             d = work / name
             d.mkdir(parents=True, exist_ok=True)
+            for fname, (challenge, secs) in SHOTS[name]["flights"].items():
+                if args.skip_export and flight(name, fname).exists():
+                    continue
+                run([sys.executable, "-m", "ornizoo.export", REPO / "models" / name,
+                     "--challenge", challenge, "--seconds", secs, "--fps", args.fps,
+                     "--subframes", 16, "--out", flight(name, fname)], d / "log.txt")
+        for name in names:
+            shot, d = SHOTS[name], work / name
             log = d / "log.txt"
-            flight = d / "flight.npz"
-            run([sys.executable, "-m", "ornizoo.export", REPO / "models" / name,
-                 "--challenge", shot["challenge"], "--seconds", shot["seconds"],
-                 "--fps", args.fps, "--subframes", 16, "--out", flight], log)
-            base = [blender, "-b", "--factory-startup", "-P", script, "--", "--flight", flight,
-                    "--scene", shot["scene"], "--start", shot["start"],
-                    "--seconds", shot["clip"]]
+
+            def job(spec, scene, *extra):
+                return bl + ["--flight", flight(name, spec["flight"]), "--scene", scene,
+                             "--start", spec["start"], "--seconds", spec["seconds"], *extra]
             if not args.skip_clips:
-                run(base + ["--out", d / "clip", "--slowmo", shot["slowmo"], "--res", args.res],
-                    log)
+                c = shot["clip"]
+                run(job(c, c["scene"], "--out", d / "clip", "--slowmo", c["slowmo"],
+                        "--res", c["res"]), log)
             if not args.skip_stills:
-                run(base + ["--out", d / "still", "--still", "1920x1080",
-                            "--still-time", shot["still_time"]], log)
-                seq = shot.get("sequence")
-                if seq:
-                    run([blender, "-b", "--factory-startup", "-P", script, "--", "--flight",
-                         flight, "--scene", shot["scene"], "--start", seq["start"],
-                         "--seconds", seq["clip"], "--sequence", seq["n"], "--res", "1920x1080",
-                         "--out", d / "sequence"], log)
+                for key, scene in (("still", shot["still"]["scene"]), ("studio", "studio")):
+                    s = shot[key]
+                    run(job(s, scene, "--out", d / key, "--still", "1920x1080",
+                            "--still-time", s["time"],
+                            *(["--exact-time"] if s.get("exact") else []),
+                            *(["--camera", s["camera"]] if s.get("camera") else [])), log)
+                if shot.get("sequence"):
+                    q = shot["sequence"]
+                    run(job(q, q["scene"], "--sequence", q["n"], "--res", "1920x1080",
+                            "--out", d / "sequence"), log)
             info = d / "clip" / "render_info.json"
             if info.exists():
                 print(name, json.loads(info.read_text())["seconds_per_frame"], "s/frame")
+        if do_group and not args.skip_stills:
+            g = GROUP
+            d = work / "group"
+            d.mkdir(parents=True, exist_ok=True)
+            cmd = bl + ["--flight", flight(*g["main"]), "--scene", "studio",
+                        "--start", g["start"], "--seconds", g["seconds"], "--out", d,
+                        "--still", "1920x1080", "--still-time", g["time"], "--exact-time",
+                        "--shutter", 0, "--camera", g["camera"]]
+            for model, fname, *nums in g["extras"]:
+                cmd += ["--extra", ":".join([str(flight(model, fname))] + [str(x) for x in nums])]
+            run(cmd, d / "log.txt")
     make_media(work, names, args.fps)
-    if "crow" in names and (MEDIA / "crow_sequence.png").exists():
-        print("sequence still:", MEDIA / "crow_sequence.png")
     return 0
 
 

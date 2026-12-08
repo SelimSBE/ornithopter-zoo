@@ -8,7 +8,12 @@ compare designs and control ideas fairly. The aim is a shared, hackable
 playground for people curious about flapping flight. You do not need a wind
 tunnel or a workshop, only Python.
 
-![The three starter models: hummingbird, dragonfly and crow](docs/media/demo.gif)
+![The four starter models flying in the showcase scenes: hummingbird (garden tour), dragonfly (pond patrol), crow (soaring challenge) and swift (agility challenge)](docs/media/showcase/hero.gif)
+
+*Real simulated flights replayed in illustrated scenes. A full-resolution
+still: [hero.png](docs/media/showcase/hero.png).*
+
+![The four starter models in the engine's own view: hummingbird, dragonfly, crow and swift, in slow motion](docs/media/demo.gif)
 
 ## Leaderboards
 
@@ -85,6 +90,19 @@ every model first). Run `ornizoo <command> --help` for the options.
 
 These four models are ranked. [`models/_template`](models/_template/) is a
 documented starting point for new models. It is not ranked.
+
+| | |
+|---|---|
+| ![hummingbird](docs/media/hummingbird.gif) <br> **hummingbird**, agility challenge, 10x slow motion | ![dragonfly](docs/media/dragonfly.gif) <br> **dragonfly**, agility challenge, 7x slow motion |
+| ![crow](docs/media/crow.gif) <br> **crow**, free flight, 3x slow motion: the hand tucks on the upstroke | ![swift](docs/media/swift.gif) <br> **swift**, agility challenge, 3x slow motion: the forked tail fans out as commanded |
+
+Showcase renders: [hummingbird](docs/media/showcase/hummingbird.webp) ·
+[dragonfly](docs/media/showcase/dragonfly.webp) · [crow](docs/media/showcase/crow.webp) ·
+[swift](docs/media/showcase/swift.webp) (GIF and PNG next to them). Every frame is
+a real simulated flight; the wings, the folding hands and the tail fan move
+exactly as the simulation computes them, and the drawing changes no score.
+Reproduce them from the repository root with
+`python -m ornizoo.showcase --plain docs/media --gallery docs/media/showcase`.
 
 ## The challenges
 

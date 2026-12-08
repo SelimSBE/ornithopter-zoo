@@ -29,7 +29,9 @@ def test_structure(exported):
     K = n * s + 1
     P = len(meta["parts"])
     W = meta["n_wings"]
-    assert meta["parts"][0] == "fuselage" and P == W + 1
+    assert meta["parts"][:W + 1] == ["fuselage"] + [f"wing{i}" for i in range(W)]
+    # The crow's folding hands and fanned tail feathers are separate bodies.
+    assert {"hand0", "hand1", "tail0"} <= set(meta["parts"][W + 1:])
     assert a["time"].shape == (K,)
     assert np.all(np.diff(a["time"]) > 0)
     assert a["body_pos"].shape == (K, 3) and a["body_quat"].shape == (K, 4)
@@ -39,7 +41,7 @@ def test_structure(exported):
     assert a["tail_fan"].shape == (K,)
     assert meta["meshes"], "no visual geometry exported"
     bodies = {m["body"] for m in meta["meshes"]}
-    assert bodies == set(range(P)), "every part (fuselage and wings) has geometry"
+    assert bodies == set(range(P)), "every part (fuselage, wings, hands, tail) has geometry"
     for k, m in enumerate(meta["meshes"]):
         v, f = a[f"mesh{k}_verts"], a[f"mesh{k}_faces"]
         assert v.ndim == 2 and v.shape[1] == 3 and len(v) > 0
@@ -59,6 +61,23 @@ def test_transforms_finite(exported):
     assert np.allclose(a["body_pos"][0], (0.0, 0.0, 20.0), atol=1e-6)
     dots = np.sum(a["part_quat"][1:] * a["part_quat"][:-1], axis=-1)
     assert np.all(dots > 0)
+
+
+def test_part_poses_match_engine(exported):
+    """Every exported part pose equals the engine's own visual pose (the
+    mocap bodies set by ``Simulation.update_visuals``) at a control step."""
+    meta, out = exported
+    _, a = export.load_flight(out)
+    rec = export.record(export.load_model(ROOT / "models" / "crow"), "agility", 0.25)
+    sim = rec["sim"]
+    sim.update_visuals()
+    i = int(np.argmin(np.abs(a["time"] - sim.t)))
+    assert abs(a["time"][i] - sim.t) < 1e-9
+    for k, name in enumerate(meta["parts"][1:], start=1):
+        mid = sim.model.body(name).mocapid[0]
+        assert np.allclose(a["part_pos"][i, k], sim.data.mocap_pos[mid], atol=1e-6), name
+        q, qe = a["part_quat"][i, k], sim.data.mocap_quat[mid]
+        assert min(np.abs(q - qe).max(), np.abs(q + qe).max()) < 1e-5, name
 
 
 def test_wing_state_adapter_defaults():

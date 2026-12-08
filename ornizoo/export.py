@@ -30,8 +30,9 @@ x forward at the start, y left, z up; quaternions w, x, y, z):
                             updraft ribbon, pace target ...), part list with materials
 ``time``                    (K,) sample times, s; K = n_frames * subframes + 1, uniform
 ``body_pos`` / ``body_quat`` (K, 3) / (K, 4) fuselage pose
-``part_pos`` / ``part_quat`` (K, P, 3) / (K, P, 4) pose of every visual body (P = 1 +
-                            wings: fuselage, wing0, wing1 ...)
+``part_pos`` / ``part_quat`` (K, P, 3) / (K, P, 4) pose of every visual body: fuselage,
+                            wing0, wing1 ..., then the moving parts (hand0 ...,
+                            tail0 ...: folding hands, fanned tail feathers)
 ``wing_fold_frac`` etc.     (K, W) wing visual state (fold_frac, valve_open, camber),
                             ``tail_fan`` (K,), from ``sim.wing_visual_state`` when the
                             engine has it, else neutral defaults (0, 0, 0, 1)
@@ -302,6 +303,13 @@ def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int 
             span.append(basis[:, 1])
         return np.array(span), np.array(chord)
 
+    def moving_now():
+        """Hand span directions (W, 3) and tail fan of the current step."""
+        geo = getattr(sim, "_geo_last", None) or {}
+        hs = geo.get("hand_span")
+        hs = np.zeros((W, 3)) if hs is None else np.asarray(hs, float)
+        return hs, float(getattr(sim, "_tail_fan", 1.0))
+
     ctrl_t, pos, quat, target, freq, wstate, fan = [], [], [], [], [], [], []
 
     def snap():
@@ -317,7 +325,9 @@ def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int 
 
     snap()
     s0, c0 = frames_now()
+    h0, f0 = moving_now()
     wing_t, spans, chords = [np.array([sim.t])], [s0[None]], [c0[None]]
+    hands, fans = [h0[None]], [np.array([f0])]
     dt = spec.physics_dt
     ended = False
     n_steps = int(round(seconds * spec.control_rate))
@@ -331,11 +341,22 @@ def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int 
             wing_t.append(t_before + dt * np.arange(1, n + 1))
             spans.append(np.asarray(plan_span, float))
             chords.append(np.asarray(plan_chord, float))
+            # Folding hands and tail fan, per physics step (same plan).
+            pg = getattr(sim, "_plan_geo", None) or {}
+            hs = pg.get("hand_span")
+            hands.append(np.zeros((n, W, 3)) if hs is None or len(hs) != n
+                         else np.asarray(hs, float))
+            pf = getattr(sim, "_plan_fan", None)
+            fans.append(np.full(n, moving_now()[1]) if pf is None or len(pf) != n
+                        else np.asarray(pf, float))
         else:
             s, c = frames_now()
             wing_t.append(np.array([sim.t]))
             spans.append(s[None])
             chords.append(c[None])
+            h, f = moving_now()
+            hands.append(h[None])
+            fans.append(np.array([f]))
         snap()
         if ended:
             break
@@ -346,7 +367,24 @@ def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int 
         "target": np.array(target), "freq": np.array(freq), "wstate": np.array(wstate),
         "fan": np.array(fan), "wing_t": np.concatenate(wing_t),
         "span": np.concatenate(spans), "chord": np.concatenate(chords),
+        "hand_span": np.concatenate(hands), "step_fan": np.concatenate(fans),
     }
+
+
+def moving_part_names(sim) -> list[str]:
+    """Visual bodies that move relative to the wings (folding hands, fanned
+    tail feathers), in the order of ``visuals.moving_part_poses``."""
+    from . import visuals
+    vis = getattr(sim, "_vis", None)
+    if vis is None or not hasattr(visuals, "moving_part_poses"):
+        return []
+    W = sim.kin.n_wings
+    z = np.zeros((W, 3))
+    z[:, 1] = 1.0
+    c = np.zeros((W, 3))
+    c[:, 0] = 1.0
+    return [name for name, _, _ in visuals.moving_part_poses(
+        vis, np.zeros(3), np.eye(3), sim.kin.root, z, c, z, 1.0)]
 
 
 def _interp(t_src, values, t):
@@ -371,9 +409,11 @@ def _mat_quat(R: np.ndarray) -> np.ndarray:
     return q
 
 
-def resample(rec: dict, fps: float, subframes: int) -> dict:
+def resample(rec: dict, fps: float, subframes: int, moving: list[str] | None = None) -> dict:
     """Uniform samples (``fps * subframes`` per second) of the body pose and
-    of every visual part's pose."""
+    of every visual part's pose: fuselage, wings, then the ``moving`` parts
+    (hands, tail feathers) posed by ``visuals.moving_part_poses`` exactly
+    as ``Simulation.update_visuals`` does."""
     t_end = float(rec["ctrl_t"][-1])
     n_frames = max(1, int(math.floor(t_end * fps + 1e-9)))
     K = n_frames * subframes + 1
@@ -391,10 +431,18 @@ def resample(rec: dict, fps: float, subframes: int) -> dict:
     chord -= np.sum(chord * span, axis=-1, keepdims=True) * span
     chord /= np.maximum(np.linalg.norm(chord, axis=-1, keepdims=True), 1e-12)
     W = span.shape[1]
-    part_pos = np.zeros((K, W + 1, 3))
-    part_quat = np.zeros((K, W + 1, 4))
+    moving = list(moving or [])
+    P = W + 1 + len(moving)
+    part_pos = np.zeros((K, P, 3))
+    part_quat = np.zeros((K, P, 4))
     part_pos[:, 0], part_quat[:, 0] = pos, q
     root = rec["root"]
+    if moving:
+        from . import visuals
+        hand = _interp(wt, rec["hand_span"], time)
+        hand /= np.maximum(np.linalg.norm(hand, axis=-1, keepdims=True), 1e-12)
+        fan_s = np.interp(time, wt, rec["step_fan"])
+        vis = rec["sim"]._vis
     for k in range(K):
         R = _quat_mat(q[k])
         for i in range(W):
@@ -402,7 +450,14 @@ def resample(rec: dict, fps: float, subframes: int) -> dict:
             basis = np.column_stack((chord[k, i], span[k, i], np.cross(chord[k, i], span[k, i])))
             part_pos[k, i + 1] = pos[k] + R @ root[i]
             part_quat[k, i + 1] = _mat_quat(R @ basis)
-    for i in range(W + 1):
+        if moving:
+            poses = {name: (p, r) for name, p, r in visuals.moving_part_poses(
+                vis, pos[k], R, root, span[k], chord[k], hand[k], float(fan_s[k]))}
+            for j, name in enumerate(moving):
+                p, r = poses[name]
+                part_pos[k, W + 1 + j] = p
+                part_quat[k, W + 1 + j] = _mat_quat(r)
+    for i in range(P):
         part_quat[:, i] = _continuous_quats(part_quat[:, i])
     step = lambda arr: arr[np.clip(np.searchsorted(rec["ctrl_t"], time, side="right") - 1,
                                    0, len(arr) - 1)]
@@ -450,14 +505,15 @@ def export_flight(model_path, out, challenge: str | None = None, seconds: float 
     rec = record(entry, challenge, seconds, seed)
     sim = rec["sim"]
     W = sim.kin.n_wings
-    parts = ["fuselage"] + [f"wing{i}" for i in range(W)]
+    moving = moving_part_names(sim)
+    parts = ["fuselage"] + [f"wing{i}" for i in range(W)] + moving
     if colors in (None, "", "model"):
         vis_model = sim.model
     else:
         from .sim import build_model
         vis_model = build_model(recolored(spec, colors))
     meshes, palette = visual_geometry(vis_model, parts)
-    smp = resample(rec, fps, subframes)
+    smp = resample(rec, fps, subframes, moving)
 
     arrays = {k: np.asarray(v, np.float32 if k != "time" else np.float64)
               for k, v in smp.items() if k != "n_frames"}

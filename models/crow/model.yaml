@@ -75,8 +75,9 @@ cruise_speed: 9.0
 
 visual:                         # how it is drawn (cosmetic only, see models/_template)
   style: bionic_bird             # a robot crow: glossy shell, fanned translucent feather blades
-  colors: {body: "#ebedf2", belly: "#dbe0e8", wing: "#f7faffcc", accent: "#45669e"}
-                                 # white, translucent blades, dusty steel-blue stripes
+  colors: {body: "#bcc1c8", belly: "#a9b0ba", wing: "#c6ccd5cc", accent: "#45669e"}
+                                 # renders off-white (scene lights add ~30 %), translucent
+                                 # blades, dusty steel-blue stripes
                                  # (graphite: body "#2b2e33", belly "#4d5057", wing "#4d5259d0")
   accent: stripe                 # stripe | feather | none
   proportions: {feathers: 8, feather_width: 1.0, tail_feathers: 6}   # broad shingled blades

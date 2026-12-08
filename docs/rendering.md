@@ -14,10 +14,11 @@ pipeline has three steps:
 
 | Real (from the simulation) | Art (added for the picture) |
 |---|---|
-| Flight path, body attitude, speed | Scenery: plants, trees, rocks, sky (Poly Haven CC0 assets), procedural ground and water |
-| Wing motion: every wing pose sampled 16 times per frame from the physics steps, so the motion blur follows the real wing arcs | Materials: coated shells, translucent blades, iridescent membranes |
+| Flight path, body attitude, speed | Scenery: plants, trees, rocks, sky (Poly Haven CC0 assets), procedural ground and water; the studio backdrop |
+| Wing motion: every wing pose sampled 16 times per frame from the physics steps, so the motion blur follows the real wing arcs | Materials: glossy body shell, matte translucent foam feather blades, clear thin-film membranes |
 | Wingbeat frequency, controller reactions, challenge course (slalom gates, updraft, pace target) | Lighting (HDRI sky plus a sun lamp aligned with it), haze, camera path, lens, depth of field |
-| Ornithopter geometry: the engine's own visual model (`ornizoo/visuals.py`), read at export time | Slow motion on the small flappers (stated per clip below) |
+| Ornithopter geometry and colours: the engine's own visual model (`ornizoo/visuals.py`), read at export time | Slow motion on the small flappers (hummingbird 2.5x, dragonfly 2x) |
+| Sizes, in every image except the studio group shot | Studio group shot: the models are frozen at a wings-spread instant of their own flights, then staged: the swift, dragonfly and hummingbird are scaled up and posed (and may be banked) beside the crow, so it is **not to scale** |
 
 The flight is placed in the scene by a pure translation: it is never edited,
 retimed within a frame, or smoothed. Only the camera follows a smoothed copy
@@ -28,14 +29,22 @@ simulation.
 
 ### 1. Install Blender
 
-Download the portable Windows x64 ZIP (or the Linux/macOS build) of Blender
-4.2 LTS or newer from <https://www.blender.org/download/> or one of the
-mirrors it lists. Check the SHA-256 against the `.sha256` file published next
-to it, then unpack it. No installer or PATH change is needed. The pipeline was
-written against Blender 5.2 LTS.
+Install Blender 4.2 LTS or newer from <https://www.blender.org/download/>
+(installer or portable ZIP). The pipeline was developed and tested with
+Blender 5.3.1 on Windows; no add-ons are needed.
 
-`render_all.py` looks for Blender in this order: `--blender PATH`, `$BLENDER`,
-`~/.cache/ornithopter-zoo/blender/*/blender[.exe]`, then `PATH`.
+`render_all.py` looks for Blender in this order:
+
+1. `--blender PATH`
+2. the `BLENDER` environment variable
+3. `~/.cache/ornithopter-zoo/blender/*/blender[.exe]` (a portable copy in the cache)
+4. the usual install folders: `C:\Program Files\Blender Foundation\Blender*\blender.exe`
+   (newest version first), `/Applications/Blender.app`, `/usr/bin/blender`,
+   `/snap/bin/blender`
+5. `blender` on `PATH`
+
+To run `render_flight.py` by hand, call that executable directly (for example
+`"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b -P ...`).
 
 ### 2. Download the assets
 
@@ -83,14 +92,28 @@ blender -b --factory-startup -P tools/blender/render_flight.py -- \
     --sequence 8 --res 1920x1080
 ```
 
-Scenes: `garden` (hummingbird: flower bed, morning sun, macro lens, shallow
-depth of field), `pond` (dragonfly: golden hour, reflective rippled water,
-reeds, rocks, bank vegetation), `meadow` / `hills` (crow: rolling meadow,
-scattered trees, hills on the horizon, haze). The default scene follows the
-model's visual style. Other useful options: `--engine eevee|cycles`,
-`--samples`, `--res`, `--slowmo`, `--frames a:b`, `--seed`, `--density`,
-`--save-blend`, `--inspect-assets` (list the objects, LODs and sizes of the
-cached assets).
+Scenes:
+
+* `garden` (hummingbird): flower bed, morning sun, macro lens, shallow depth of field.
+* `pond` (dragonfly): dusk, backlit, reflective rippled water, reeds, rocks, bank vegetation.
+* `meadow` / `hills` (crow, swift): rolling meadow, groups of trees, hills on the horizon, aerial haze.
+* `studio` (any model, no assets needed): near-black backdrop, a faint grid
+  floor that fades into the dark, and four area lights riding with the
+  camera: key, a strong rim behind the model (the backlit glow of the
+  blades), a kicker and a soft fill. Cycles light linking restricts them to
+  the models, so the floor stays dark; a soft top light makes a pool on the
+  floor.
+
+The default scene follows the model's visual style. Stills are sharp on the
+body: the camera is frozen and only the wings keep a hint of motion blur
+(`--shutter 0` turns it off). Other useful options:
+
+* `--engine eevee|cycles`, `--samples`, `--res`, `--slowmo`, `--frames a:b`
+* `--camera azimuth=..,elevation=..,distance=..,fstop=..,look_z=..` (camera overrides)
+* `--still-time T --exact-time` (exact instant instead of the nearest wings-spread one)
+* `--extra FLIGHT.npz:t:fwd:left:up:yaw[:scale]` (pose another model in a still; used for the group shot)
+* `--seed`, `--density`, `--save-blend`
+* `--inspect-assets` (list the objects, LODs and sizes of the cached assets)
 
 The clip goes to `out/frames/f_0001.png ...` and `out/clip.mp4` (Blender's
 bundled FFmpeg, H.264). Render times per frame are printed and saved in
@@ -108,17 +131,44 @@ python tools/blender/render_all.py --media-only  # rebuild GIF/WebP/montages onl
 
 The work files (flights, frames, logs) go to `~/.cache/ornithopter-zoo/render`.
 The shots (challenge, clip window, slow motion, still time) are set in
-`SHOTS` in `render_all.py`.
+`SHOTS` in `render_all.py`, and the group shot in `GROUP`. Per model the media
+are `<model>.png` (nature still), `<model>_studio.png`, `<model>.mp4`,
+`<model>.gif` and `<model>.webp`; plus `crow_sequence.png`,
+`studio_group.png`, `hero.png` (the group shot) and `hero.gif` (2x2 montage).
 
 ## Rendering choices
 
-* **Engines.** Clips use EEVEE (rasterised, with screen-space ray tracing and
-  multi-step motion blur), and stills use Cycles (path traced, denoised). Cycles uses a GPU when
-  one is usable (HIP, CUDA, OptiX, oneAPI, Metal) and the CPU otherwise.
+* **Engine.** Everything is rendered with Cycles on the CPU (path traced,
+  OpenImageDenoise). Measured on the development machine (Ryzen AI 9 365,
+  Radeon 880M iGPU), one 960x540 meadow frame:
+
+  | Engine | Time per frame |
+  |---|---|
+  | EEVEE, 64 samples, 4 motion steps | 44 s |
+  | EEVEE, 32 samples, 2 motion steps | 21 s |
+  | Cycles on the iGPU (HIP), 64 samples | 45.5 s |
+  | Cycles on the CPU, 64 samples (lighter scene) | 15.4 s |
+
+  EEVEE also lost the sky when a world volume was used. On this machine,
+  Cycles on the CPU was as fast or faster and looks better. `--engine eevee`
+  and `--device gpu` remain available. The cost of the meadow is the
+  alpha-masked tree leaves (hiding the trees cuts a frame from 37 s to 11.5 s).
 * **Motion blur.** Every part is keyed on fractional frames (16 samples per
-  frame). EEVEE renders 8 motion steps per frame, and Cycles uses 17 transform
-  steps per wing, so a blurred wing sweeps its true arc instead of a straight
-  smear.
+  frame), and Cycles uses several transform steps per wing, so a blurred
+  wing sweeps its true arc instead of a straight smear.
+* **Materials.** The body shell is glossy with a clear coat. The feather
+  blades are matte foam: mostly diffuse, about 40 % diffuse transmission, so
+  they glow when backlit and overlaps read darker, with a little
+  see-through. The leading-edge panel has only a light coat. Insect membranes
+  are a clear film: a faintly tinted transparent layer and a thin-film
+  specular layer. The engine's colours (sRGB) are converted to linear once
+  and capped at 80 % albedo, as real white foam and plastic are, so sunlit
+  white keeps its shading.
+* **Geometry check.** `--view top|bottom|side|front` renders an orthographic
+  view in the model's body frame, for comparing feather by feather with the
+  engine's own view. The export carries every visual body, including the
+  folding hands and the fanned tail feathers, posed exactly as
+  `Simulation.update_visuals` poses them (a unit test checks this).
 * **Colour.** AgX view transform. The HDRI's own sun is clamped for lighting
   rays (camera rays still see it), and a sun lamp aligned with it casts the
   shadows, so the sun is not counted twice.

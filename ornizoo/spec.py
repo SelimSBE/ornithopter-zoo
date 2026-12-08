@@ -192,8 +192,8 @@ class LaunchSpec:
 
 
 #: Styles of the procedural visual model (``ornizoo.visuals``).
-VISUAL_STYLES = ("bird", "mecha_bird", "bionic_bird", "hummingbird", "bionic_hummingbird",
-                 "dragonfly", "bionic_dragonfly", "generic")
+VISUAL_STYLES = ("bird", "mecha_bird", "bionic_bird", "bionic_swift", "hummingbird",
+                 "bionic_hummingbird", "dragonfly", "bionic_dragonfly", "generic")
 VISUAL_COLORS = ("body", "belly", "wing", "accent", "beak", "eye")
 VISUAL_PROPORTIONS = {"head": 1.0, "beak": 1.0, "tail": 1.0, "girth": 1.0, "posture_deg": None, "feathers": None, "tail_feathers": None, "feather_width": 1.0}
 MESH_SUFFIXES = (".obj", ".stl", ".msh")
