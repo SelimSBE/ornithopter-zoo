@@ -1,0 +1,83 @@
+name: crow
+author: ornithopter-zoo contributors
+description: >
+  Reference bird-type flapper: a 400 g, 0.95 m crow flapping up and down
+  (stroke plane 90 deg) at ~5 Hz, cruising at 9 m/s on ~12.5 W. Wing twist
+  (feather_amp, growing from root to tip like a bird's) makes thrust, the
+  hand folds on each upstroke (wrist at 45 % of the span), the wing has 3 deg
+  of camber, differential incidence is the aileron, and a fanning tail with
+  elevator steers pitch. Measured in the wind tunnel at 9 m/s, those three
+  wing features cut the level-flight power from 21.5 W (plain rigid wing)
+  to 12.5 W; feather valves (surface: feathered) were tried and cost power,
+  see models/crow/README.md. Unlike a real crow it has a small
+  vertical fin with a rudder: the sim has no other source of yaw stability.
+  Its controller is the forward-flight template to copy.
+inspiration: Carrion / American crow (Corvus corone, C. brachyrhynchos).
+
+mass: 0.40
+strips: 8
+
+body:
+  length: 0.45
+  radius: 0.04
+  CdA: 0.002
+
+aero:
+  CL_max: 1.8
+  CD_max: 3.0
+  CD0: 0.03
+
+wings:
+  - root: [0.03, 0.04, 0.0]
+    span: 0.435
+    chord: 0.22
+    taper: 0.6
+    planform: linear
+    stroke_plane_deg: 90
+    feather_neutral_deg: -84
+    flip_sharpness: 0.5
+    camber_deg: 3               # cambered (rigid) section
+    feather_root_gain: 0.3      # twist amplitude 0.3 x feather_amp at the root ...
+    feather_tip_gain: 1.5       # ... 1.5 x at the tip (the tip heaves the most)
+    wrist: 0.45                 # folding hand, outboard 55 % of the span
+    fold_max_deg: 60
+    fold_rate_max_deg_s: 600
+
+limits:
+  f_max: 7
+  stroke_amp_max_deg: 50
+  stroke_offset_max_deg: 30
+  feather_bias_max_deg: 15
+  feather_bias_diff_max_deg: 30
+
+defaults:
+  freq: 4.63
+  stroke_amp_deg: 35
+  feather_amp_deg: 20
+  fold_stroke_deg: 30           # hand folded 30 deg at mid-upstroke
+  elevator_deg: -5.5
+
+tail:
+  h_area: 0.04
+  h_arm: 0.25
+  elevator_max_deg: 30
+  v_area: 0.02
+  v_arm: 0.25
+  rudder_max_deg: 30
+  fan_min: 0.6                  # tail_fan command: tail spread 0.6x .. 1.4x h_area
+  fan_max: 1.4
+
+launch:
+  speed: 9.0
+  pitch_deg: 0.1
+
+cruise_speed: 9.0
+
+visual:                         # how it is drawn (cosmetic only, see models/_template)
+  style: bionic_bird             # a robot crow: glossy shell, fanned translucent feather blades
+  colors: {body: "#ebedf2", belly: "#dbe0e8", wing: "#f7faffcc", accent: "#45669e"}
+                                 # white, translucent blades, dusty steel-blue stripes
+                                 # (graphite: body "#2b2e33", belly "#4d5057", wing "#4d5259d0")
+  accent: stripe                 # stripe | feather | none
+  proportions: {feathers: 8, feather_width: 1.0, tail_feathers: 6}   # broad shingled blades
+

@@ -1,0 +1,7 @@
+# Normalise line endings: results/*.json and leaderboards/*.md must be
+# byte-identical on every platform (CI diffs them against fresh runs).
+* text=auto eol=lf
+
+# Media
+*.gif binary
+*.png binary

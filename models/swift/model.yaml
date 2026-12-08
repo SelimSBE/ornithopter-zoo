@@ -1,0 +1,74 @@
+# Morphing-wing bird: long, narrow membrane wings with an active wrist.
+# Units SI, angles in degrees (see models/_template/model.yaml for the schema).
+
+name: swift
+author: ornithopter-zoo contributors
+description: >
+  45 g, 0.54 m span swift with high-aspect-ratio (12.6) membrane wings that
+  fold at the wrist (35 % of the span) like a real swift's hand: spread for
+  slow flight, climbing and soaring, swept back (up to 60 deg) to shrink the
+  wing for fast flight, and folded differentially to roll. It flaps up and
+  down at ~7 Hz with tip-heavy twist; the membrane billows to the loaded side
+  (6 deg of camber) and a fanning tail with an elevator and a small fin
+  steer it. See models/swift/README.md for what the morphing buys, measured.
+inspiration: Common swift (Apus apus) and the Stanford PigeonBot / morphing-wing drones.
+
+mass: 0.045
+strips: 10
+
+body:
+  length: 0.16
+  radius: 0.014
+  CdA: 0.0002
+
+aero:
+  CL_max: 1.8
+  CD_max: 3.0
+  CD0: 0.03
+
+wings:
+  - root: [0.01, 0.012, 0.0]
+    span: 0.26                  # 2 x (1.2 + 26) cm = 54 cm wingspan
+    chord: 0.045                # mean chord: aspect ratio b^2 / S = 12.6
+    taper: 0.5
+    stroke_plane_deg: 90
+    feather_neutral_deg: -86    # 4 deg incidence
+    flip_sharpness: 0.5
+    surface: membrane
+    camber_deg: 6               # billow at full load
+    feather_root_gain: 0.3
+    feather_tip_gain: 1.5
+    wrist: 0.35
+    fold_max_deg: 60
+    fold_rate_max_deg_s: 400
+
+limits:
+  f_max: 12
+  stroke_amp_max_deg: 45
+  stroke_offset_max_deg: 30
+  feather_bias_max_deg: 15
+  feather_bias_diff_max_deg: 20
+
+defaults:
+  freq: 7
+  stroke_amp_deg: 30
+  feather_amp_deg: 20
+
+tail:
+  h_area: 0.004
+  h_arm: 0.08
+  elevator_max_deg: 30
+  v_area: 0.0015
+  v_arm: 0.08
+  rudder_max_deg: 30
+  fan_min: 0.6
+  fan_max: 1.8
+
+launch:
+  speed: 9.0
+  pitch_deg: 0
+
+cruise_speed: 9.0
+
+visual:
+  style: bionic_bird

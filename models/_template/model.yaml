@@ -1,0 +1,187 @@
+# ornithopter-zoo model file -- documented template.
+#
+# Copy this folder to models/<your_model>/ and edit. Units are SI (m, kg, s,
+# Hz); angles are DEGREES here (the Python API uses radians). Unknown keys are
+# rejected so typos are caught. Optional keys show their default value.
+#
+# Frames: body x forward (nose), y left, z up, origin at the centre of mass.
+# Wing geometry is given for the LEFT wing; the right wing is mirrored in y.
+#
+# Fairness rules checked when the file is loaded (same for every model; the
+# full list with reasons is in docs/physics.md, "Fairness rules"):
+#   * 0.0005 kg <= mass <= 2 kg; the mass fits in the fuselage capsule at
+#     <= 2000 kg/m^3
+#   * mass >= min_mass = wing area x areal density of the surface type (0.3 kg/m^2
+#     rigid/membrane, 0.38 feathered) + mechanisms: 0.5 g + 0.06 kg/m^2 per
+#     folding wing, 0.2 g per feathered wing, 0.3 g + 0.3 kg/m^2 of extra tail
+#     area for a fanning tail (plain wings: wing loading >= 0.3 kg/m^2)
+#   * mechanism parameters within the bounds given below
+#   * peak tip speed 2*pi*f_max*stroke_amp_max*span <= 30 m/s (each pair)
+#   * stroke_amp_max_deg <= 80, every other angle limit <= 90, 1 or 2 wing pairs
+#   * CL_max <= 1.8, CD_max >= 2.0 (and >= CL_max), CD0 >= 0.03 (also per pair)
+#   * body CdA >= 0.1 * pi * radius^2; a given inertia >= 0.5 x the estimate
+#   * wing hinges within half the body length of the CoM; tail area
+#     (h_area * fan_max + v_area) <= half the wing area, tail arms <= the body length
+#   * launch.speed <= 1.2 x cruise_speed, |launch.pitch_deg| <= 30
+#   * control_rate in [100, 500] Hz, actuator_tau >= 1 / (2 f_max)
+#   * aerodynamic power is governed to <= 100 W/kg by the engine.
+#
+# This template is a ~19 g hummingbird-style hoverer with one wing pair
+# beating in a horizontal stroke plane. Its controller just flaps open-loop.
+
+name: template                  # must be the folder name: models/<name>/ (checked for every
+                                #   folder not starting with "_"; this template is exempt)
+author: ornithopter-zoo contributors
+description: >
+  Minimal open-loop flapper used as a starting point for new models.
+inspiration: Nano Hummingbird (AeroVironment) style two-wing hover flapper.
+
+mass: 0.019                     # kg
+
+# Optional timing overrides:
+# control_rate: 160             # Hz controller calls; default 4*f_max clamped to [100, 500]
+                                #   (allowed range [100, 500])
+# actuator_tau: 0.0125          # s, command low-pass time constant; default (and minimum)
+                                #   1/(2*f_max): it may only be made slower
+strips: 8                       # blade elements per wing (2..32)
+
+body:
+  length: 0.08                  # m, fuselage (capsule) length; used for contact and visuals
+  radius: 0.012                 # m
+  CdA: 0.0003                   # m^2, fuselage drag area: F = 1/2 rho CdA |u| u
+                                #   (at least 0.1 * pi * radius^2)
+  # inertia: [Ixx, Iyy, Izz]    # kg m^2 about the CoM; default estimate:
+                                #   Ixx = m (0.12 wingspan)^2, Iyy = m (0.25 length)^2, Izz = Ixx + Iyy
+                                #   (a given inertia must be >= 0.5 x this estimate)
+
+aero:                           # flat-plate coefficients: CL = CL_max sin(2a),
+  CL_max: 1.8                   #   CD = CD0 + (CD_max - CD0) sin^2(a). Bounds: CL_max <= 1.8,
+  CD_max: 3.0                   #   CD_max >= 2.0 and >= CL_max, CD0 >= 0.03
+  CD0: 0.08
+
+wings:                          # 1 or 2 wing pairs (first = front pair)
+  - root: [0.0, 0.006, 0.02]    # m, LEFT wing hinge in the body frame (y >= 0), within
+                                #   half the body length of the CoM
+    span: 0.075                 # m, length of ONE wing, hinge to tip
+    chord: 0.035                # m, mean chord
+    taper: 0.8                  # tip chord / root chord (linear planform)
+    planform: linear            # "linear" or "elliptical" (taper then ignored)
+    stroke_plane_deg: 0         # 0 = horizontal stroke (hover), 90 = up/down beat (bird)
+    phase_offset_deg: 0         # wingbeat phase lead of this pair (useful with 2 pairs)
+    feather_neutral_deg: 90     # theta0: feather angle with zero feather command.
+                                #   hover style: 90 (chord vertical at mid-stroke, then
+                                #   feather_amp = -(90 - alpha_mid));
+                                #   bird style: -90 + incidence (chord along +x).
+    flip_sharpness: 3           # k in tanh(k cos)/tanh(k): 3 = insect-like quick flip,
+                                #   0.1 = sinusoidal feathering
+    # CD0: 0.08                 # optional per-pair override of aero.CD0
+    #
+    # Optional wing mechanisms (defaults = plain rigid flat wing). What they do
+    # and cost: docs/wing-design.md and docs/physics.md, "Wing mechanisms".
+    # surface: rigid            # rigid | membrane | feathered
+    # camber_deg: 0             # rigid: zero-lift angle shift, +/-10 (> 0 = more lift
+                                #   with the lower surface loaded); membrane: billow at
+                                #   full load, 0..10 (towards whichever side is loaded)
+    # permeability: 0.5         # feathered only, 0..0.8: share of the pressure force lost
+                                #   when air presses on the upper surface (valves open);
+                                #   costs CL_max x (1 - 0.2 p), CD0 + 0.02 p
+    # twist_root_deg: 0         # static feather angle added at the root / tip, +/-30
+    # twist_tip_deg: 0          #   (linear in between; tip < root = washout)
+    # feather_root_gain: 1.0    # feather_amp x gain at the root / tip, 0..1.5
+    # feather_tip_gain: 1.0     #   (linear in between): spanwise twist of the stroke
+    # wrist: 0.45               # folding hand: wrist at this fraction of the span,
+                                #   0.2..0.8 (needs fold_max_deg); commands fold,
+                                #   fold_diff, fold_stroke
+    # fold_max_deg: 60          # largest fold (hand swept back), <= 75
+    # fold_rate_max_deg_s: 600  # fold speed limit, <= 3000
+
+limits:                         # commands are clipped to these (+/- for signed fields);
+                                #   every angle limit <= 90 deg (stroke amplitude <= 80)
+  f_max: 40                     # Hz
+  stroke_amp_max_deg: 70        # Phi, stroke amplitude (half of peak-to-peak)
+  stroke_amp_diff_max_deg: 20   # |left - right amplitude|
+  stroke_offset_max_deg: 30     # |phi0|
+  stroke_offset_diff_max_deg: 20
+  feather_amp_max_deg: 90       # |theta_amp|
+  feather_amp_diff_max_deg: 20
+  feather_bias_max_deg: 30
+  feather_bias_diff_max_deg: 20
+  stroke_plane_max_deg: 30      # |change of the stroke plane angle|
+  fore_aft_amp_diff_max_deg: 20 # front minus rear pair amplitude (2 pairs only)
+                                # (fold, fold_diff, fold_stroke are limited by the
+                                #   wings' fold_max_deg, tail_fan by tail.fan_min/fan_max)
+
+defaults:                       # value of every command field a controller leaves as None
+  freq: 35.5                    # Hz (hovers: lift = weight with the downwash)
+  stroke_amp_deg: 65
+  stroke_amp_diff_deg: 0
+  stroke_offset_deg: 0
+  stroke_offset_diff_deg: 0
+  feather_amp_deg: -60          # hover: -(90 - alpha_mid) with alpha_mid = 30 deg
+  feather_amp_diff_deg: 0
+  feather_bias_deg: 0
+  feather_bias_diff_deg: 0
+  stroke_plane_deg: 0
+  fore_aft_amp_diff_deg: 0
+  elevator_deg: 0
+  rudder_deg: 0
+  # fold_deg: 0                 # wings with a wrist: hand fold, left minus right,
+  # fold_diff_deg: 0            #   and extra fold peaking at mid-upstroke
+  # fold_stroke_deg: 0
+  # tail_fan: 1.0               # horizontal tail area factor (no unit)
+
+tail:                           # optional tail surfaces; area 0 = absent. h_area + v_area
+                                #   <= half the wing area, arms <= the body length
+  h_area: 0.0                   # m^2 horizontal tail (all-moving elevator)
+  h_arm: 0.0                    # m behind the CoM
+  elevator_max_deg: 30          # elevator > 0 = trailing edge up = nose-up moment
+  v_area: 0.0                   # m^2 vertical fin (all-moving rudder)
+  v_arm: 0.0
+  rudder_max_deg: 30            # rudder > 0 = trailing edge left = nose-left moment
+  fan_min: 1.0                  # tail_fan range: 0.5 <= fan_min <= 1 <= fan_max <= 2.5;
+  fan_max: 1.0                  #   fan_max > fan_min = a fanning tail (needs h_area > 0)
+
+launch:                         # initial state at the start of every challenge
+  speed: 0.0                    # m/s horizontal, along the heading (0 for hoverers);
+                                #   at most 1.2 x cruise_speed
+  pitch_deg: 0.0                # nose-up attitude, |pitch| <= 30
+
+cruise_speed: 0.0               # m/s, a speed the model really holds in level flight (0 for
+                                #   hoverers; default = launch.speed). The gust challenge's
+                                #   pace target moves at this speed: a model that cannot keep
+                                #   up in the calm first 5 s is not gust-qualified.
+
+visual:                         # optional, COSMETIC ONLY: how the model is drawn by
+                                #   `ornizoo view`, render_gif and the showcase. It changes no
+                                #   mass, inertia, contact, aerodynamics or score. Leave it out
+                                #   for the generic look (lofted fuselage, translucent wings).
+  style: generic                # generic | bird | mecha_bird | hummingbird | dragonfly, or a
+                                #   robot "bionic" look: bionic_bird | bionic_hummingbird |
+                                #   bionic_dragonfly (glossy shell, wings of separate
+                                #   translucent feather blades or veined membranes)
+                                #   (an unknown style warns and draws generic). Every style is
+                                #   sized from body.length / body.radius and drawn on YOUR wing
+                                #   planform (span, chord, taper), moving exactly as simulated.
+  colors:                       # "#rrggbb", "#rrggbbaa" or [r, g, b(, a)] in 0..1; any subset
+    body: "#dbd6c7"             #   main colour (back, shell, abdomen)
+    belly: "#a8a69a"            #   underside
+    wing: "#cbdcf080"           #   wing membrane / feather blades (alpha = translucency)
+    accent: "#f27324"           #   tail / nose / throat patch / thorax / accent blades, per style
+    beak: "#f27324"             #   beak or bill (steel parts of mecha_bird, bionic_dragonfly thorax)
+    eye: "#0d0d0f"              #   eyes (glowing eyes of mecha_bird)
+  # accent: stripe              # bionic_bird accent: stripe (thin edge) | feather | none
+  proportions:                  # size factors in [0.25, 4] (default 1) of the drawn parts
+    head: 1.0
+    beak: 1.0
+    tail: 1.0
+    girth: 1.0
+    # posture_deg: 0            # cosmetic body tilt, nose up (hummingbird default 32)
+    # feathers: 8               # bionic_bird: flight feathers per wing (3-16), tail_feathers
+    #                           #   (3-16, default 6), feather_width (overlap factor, 1.0)
+  # body_mesh: body.obj         # your own mesh files (.obj / .stl / .msh) in this folder
+  # wing_mesh:                  #   instead of the procedural parts. Wing mesh frame: x =
+  #   file: wing.obj            #   chord towards the leading edge, y = span from the hinge,
+  #   scale: 1.0                #   z up; it is mirrored for the right wing. Optional keys:
+  #   color: "#202020"          #   scale, pos, euler_deg, color, texture (a PNG for an OBJ
+                                #   with texture coordinates). Mind the licence of any mesh
+                                #   you did not make: the model is MIT-licensed.

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Packaging
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Rendered media scratch: GIFs, plots and videos written to the repository
+# root (e.g. by `ornizoo run --plot crow.png` or render_gif). Media that belongs
+# in the docs goes in docs/media/, which is not ignored.
+/*.gif
+/*.png
+/*.mp4
+/media/
+/scratch/
+
+# CI working directories
+/ci-results/

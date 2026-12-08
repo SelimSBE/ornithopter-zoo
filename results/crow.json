@@ -1,0 +1,109 @@
+{
+  "model": "crow",
+  "folder": "crow",
+  "author": "ornithopter-zoo contributors",
+  "mass_g": 400.0,
+  "wingspan_m": 0.95,
+  "ornizoo_version": "0.2.0",
+  "challenges": {
+    "gust": {
+      "score": 11.3883,
+      "unit": "m/s",
+      "details": {
+        "qualified": true,
+        "per_seed": [
+          {
+            "seed": 1,
+            "score": 10.3075,
+            "t_end": 46.23,
+            "reason": "left radius",
+            "qualified": true
+          },
+          {
+            "seed": 2,
+            "score": 8.8575,
+            "t_end": 40.43,
+            "reason": "left radius",
+            "qualified": true
+          },
+          {
+            "seed": 3,
+            "score": 15.0,
+            "t_end": 65.0,
+            "reason": "survived",
+            "qualified": true
+          }
+        ],
+        "fail_radius_m": 2.9,
+        "cruise_speed": 9.0
+      }
+    },
+    "soaring": {
+      "score": 50.8716,
+      "unit": "m",
+      "details": {
+        "crashed": false,
+        "t_end": 60.0,
+        "max_altitude": 76.7917,
+        "final_altitude": 76.7917,
+        "distance_x": 387.9277,
+        "in_ribbon_frac": 1.0,
+        "battery_J": 40.0,
+        "energy_used_J": 39.5665
+      }
+    },
+    "agility": {
+      "score": 17.0,
+      "unit": "gates",
+      "details": {
+        "cleared": 17,
+        "missed": 0,
+        "crashed": false,
+        "t_end": 20.0,
+        "gate_radius_m": 1.425,
+        "miss_distances": [
+          1.376,
+          1.266,
+          1.243,
+          1.296,
+          1.286,
+          1.285,
+          1.28,
+          1.297,
+          1.293,
+          1.28,
+          1.29,
+          1.298,
+          1.287,
+          1.281,
+          1.296,
+          1.295,
+          1.28
+        ]
+      }
+    },
+    "efficiency": {
+      "score": 2.7883,
+      "unit": "mgd/E",
+      "details": {
+        "crashed": false,
+        "distance_m": 569.763,
+        "altitude_change_m": -0.0065,
+        "energy_used_J": 803.812,
+        "energy_effective_J": 801.8325,
+        "mean_speed": 9.4961,
+        "reason": "ok",
+        "t_end": 60.0,
+        "mean_power_W_per_kg": 33.4922
+      }
+    },
+    "featherweight": {
+      "score": 400.0,
+      "unit": "g",
+      "details": {
+        "qualified": true,
+        "mass_g": 400.0
+      }
+    }
+  }
+}

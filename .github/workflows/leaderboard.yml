@@ -1,0 +1,147 @@
+# Re-score every model on main and commit results/ and leaderboards/.
+#
+# WHY TWO JOBS: model controllers are arbitrary Python written by contributors.
+# Job `score` runs them, so it gets read-only permissions and no secrets.
+# Job `publish` holds the write token (contents: write), and it never runs
+# repository Python code. It only checks out the repository, unpacks the
+# artifact from `score`, copies plain results/*.json and leaderboards/*.md
+# files, and commits them with git. So contributor code never runs in a job
+# that holds a write token.
+#
+# The commit message contains [skip ci], and pushes made with GITHUB_TOKEN do
+# not trigger workflows anyway, so this cannot loop.
+
+name: Leaderboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "models/**"
+      - "ornizoo/**"
+      - "pyproject.toml"
+      - "constraints-ci.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push re-scores everything anyway, so an older run can be dropped.
+concurrency:
+  group: leaderboard
+  cancel-in-progress: true
+
+jobs:
+  score:
+    name: Score all models (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-ci.txt
+
+      # Same pinned mujoco/numpy as CI: these runs define the official scores.
+      - name: Install
+        run: python -m pip install -c constraints-ci.txt -e .
+
+      - name: Run every model
+        run: |
+          set +e -uo pipefail
+          # Start from scratch so results of removed models disappear.
+          rm -rf results
+          mkdir -p results
+          for dir in models/*/; do
+            name=$(basename "$dir")
+            case "$name" in _*) continue ;; esac   # the template is never ranked
+            [ -f "$dir/model.yaml" ] || continue
+            echo "::group::$name"
+            ornizoo run "$dir" --challenge all --json "results/$name.json"
+            rc=$?
+            echo "::endgroup::"
+            # The error is recorded in the results file and shown on the leaderboard.
+            [ $rc -eq 0 ] || echo "::warning title=$name::a challenge raised an error (exit $rc)"
+          done
+
+      - name: Regenerate leaderboards
+        # Every results file was just rewritten above. --run-missing (not
+        # --rerun, which would score everything a second time) only gives
+        # models whose run could not even start (e.g. the controller fails to
+        # import) an error entry instead of dropping them.
+        run: ornizoo leaderboard --run-missing
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leaderboard
+          path: |
+            results/
+            leaderboards/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Commit results (no repository code runs here)
+    needs: score
+    # Only ever push from main (workflow_dispatch can be started on any branch).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}     # the commit that was scored
+          fetch-depth: 0             # full history, in case a rebase is needed
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: leaderboard
+          path: ${{ runner.temp }}/leaderboard
+
+      - name: Copy the generated files
+        env:
+          SRC: ${{ runner.temp }}/leaderboard
+        run: |
+          set -euo pipefail
+          # Take only regular top-level .json / .md files, nothing else.
+          rm -rf results leaderboards
+          mkdir -p results leaderboards
+          find "$SRC/results" -maxdepth 1 -type f -name '*.json' -exec cp {} results/ \;
+          find "$SRC/leaderboards" -maxdepth 1 -type f -name '*.md' -exec cp {} leaderboards/ \;
+
+      - name: Commit and push if anything changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A results leaderboards
+          if git diff --cached --quiet; then
+            echo "Results and leaderboards are already up to date."
+            exit 0
+          fi
+          git commit -m "Update results and leaderboards [skip ci]"
+          if git push origin HEAD:main; then exit 0; fi
+
+          # main moved on since the scored commit (e.g. a docs-only push).
+          # Replay this commit on top of it. A conflict means a newer push also
+          # changed results/ (normally a merged model, whose own leaderboard
+          # run publishes instead; otherwise re-run this workflow by hand).
+          echo "Push rejected; rebasing onto the current main."
+          git fetch origin main
+          if git rebase FETCH_HEAD; then
+            git push origin HEAD:main
+          else
+            git rebase --abort
+            echo "::notice::Rebase conflicted; leaving the update to the newer leaderboard run."
+          fi

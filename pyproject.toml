@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ornithopter-zoo"
+version = "0.2.0"
+description = "A zoo of flapping-wing aircraft models simulated with MuJoCo, with challenges and leaderboards."
+readme = "README.md"
+requires-python = ">=3.10"
+# SPDX expression (PEP 639); setuptools >= 77 needed. No "License ::" classifier
+# alongside it: setuptools rejects that combination.
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["ornithopter", "flapping flight", "mujoco", "simulation", "aerodynamics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "mujoco>=3.1",
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# render_gif() writes GIFs with imageio; everything else works without it.
+render = ["imageio>=2.30"]
+# `ornizoo run --plot` draws trajectories with matplotlib.
+plot = ["matplotlib>=3.5"]
+test = ["pytest>=7"]
+
+# TODO(maintainers): replace OWNER with the GitHub account or organisation.
+[project.urls]
+Homepage = "https://github.com/OWNER/ornithopter-zoo"
+Repository = "https://github.com/OWNER/ornithopter-zoo"
+Issues = "https://github.com/OWNER/ornithopter-zoo/issues"
+Leaderboards = "https://github.com/OWNER/ornithopter-zoo/blob/main/leaderboards/README.md"
+
+[project.scripts]
+ornizoo = "ornizoo.cli:main"
+
+[tool.setuptools]
+packages = ["ornizoo", "ornizoo.challenges"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

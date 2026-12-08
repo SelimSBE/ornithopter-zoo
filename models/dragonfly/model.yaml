@@ -1,0 +1,76 @@
+# Robot-dragonfly hover flapper: two wing pairs (fore and hind) beating in a
+# stroke plane inclined to the body, the hind pair leading by a quarter beat.
+# Units SI, angles in degrees (see models/_template/model.yaml for the schema).
+
+name: dragonfly
+author: ornithopter-zoo contributors
+description: >
+  60 g, 36 cm span four-winged hover flapper. Scale chosen between the 175 g /
+  63 cm Festo BionicOpter and insect-sized robots: at this size the zoo's
+  30 m/s tip-speed rule (17 cm wings, 55 deg max amplitude, 29 Hz max) and the
+  100 W/kg power limit both leave a margin: hover takes about 17 Hz / 48 deg
+  at a 30 deg mid-stroke angle of attack and ~60 % of the power limit, the
+  induced (downwash) power of the two pairs' shared 0.08 m^2 disc included
+  (twisted wings: -9 % hover power). The stroke plane is inclined
+  40 deg to the body axis (downstroke forward and down, as in dragonflies) and
+  the wings carry a 12 deg pitch bias, so the mean force leans forward of the
+  body normal and the body hovers about 18 deg nose-up, abdomen hanging, like
+  a hovering dragonfly. The hind pair leads the fore pair by 90 deg, which
+  halves the wingbeat force ripple. Pitch is controlled by the mean stroke
+  angle (stroke offset), roll by the left/right amplitude difference and yaw
+  by differential wing pitch.
+inspiration: >
+  Dragonflies (Anisoptera) and the Festo BionicOpter robot dragonfly.
+
+mass: 0.06
+
+body:
+  length: 0.28                  # long abdomen
+  radius: 0.01
+  CdA: 0.0005
+
+aero:
+  CL_max: 1.8
+  CD_max: 3.0
+  CD0: 0.06
+
+wings:
+  - root: [0.025, 0.012, 0.01]  # fore pair, 2.5 cm ahead of the CoM
+    span: 0.17                  # 2 x (1.2 + 17) cm = 36.4 cm wingspan
+    chord: 0.045
+    taper: 0.9
+    stroke_plane_deg: -40       # tips move forward AND down when the stroke angle grows
+    phase_offset_deg: 0
+    feather_neutral_deg: 90
+    flip_sharpness: 3
+    feather_root_gain: 0.6      # spanwise twist (-9 % hover power, measured)
+    feather_tip_gain: 1.2
+  - root: [-0.025, 0.012, 0.01] # hind pair
+    span: 0.17
+    chord: 0.045
+    taper: 0.9
+    stroke_plane_deg: -40
+    phase_offset_deg: 90        # hind pair leads by a quarter wingbeat
+    feather_neutral_deg: 90
+    flip_sharpness: 3
+    feather_root_gain: 0.6      # spanwise twist (-9 % hover power, measured)
+    feather_tip_gain: 1.2
+
+limits:
+  f_max: 29                     # tip speed 2*pi*29*55deg*0.17 m = 29.7 m/s (limit 30)
+  stroke_amp_max_deg: 55
+
+defaults:
+  freq: 17.1
+  stroke_amp_deg: 48
+  feather_amp_deg: -60          # mid-stroke angle of attack 30 deg (best with the downwash)
+  feather_bias_deg: 12          # leans the mean force ~21 deg forward of the body normal
+  stroke_offset_deg: 1.4        # pitch trim (zero mean pitch moment at hover)
+
+launch:
+  speed: 0.0
+
+cruise_speed: 0.0
+
+visual:                         # how it is drawn (cosmetic only, see models/_template)
+  style: bionic_dragonfly

@@ -1,0 +1,260 @@
+# Tests and model scoring for pull requests and pushes to main.
+#
+# SECURITY: contributor controllers are arbitrary Python, and this workflow
+# runs them. It therefore has read-only repository permissions, uses no
+# secrets, does not keep the token in the checkout, and never uses
+# `pull_request_target`. Writing results back to the repository happens in
+# leaderboard.yml, and only after a merge.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-ci.txt
+
+      # constraints-ci.txt pins mujoco and numpy: the official scores are
+      # defined with exactly these versions.
+      - name: Install
+        run: python -m pip install -c constraints-ci.txt -e ".[test]"
+
+      - name: Run pytest
+        run: pytest
+
+  score:
+    name: Score changed models
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0             # the base commit is needed for the diff
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints-ci.txt
+
+      - name: Install
+        run: python -m pip install -c constraints-ci.txt -e .
+
+      # Outputs:
+      #   models: space-separated model folder names to score strictly (changed
+      #           in models/<name>/ or results/<name>.json)
+      #   core:   "true" if the engine, the challenges or the dependencies changed;
+      #           then every model is re-scored too, but differences are warnings
+      - name: Find changed models
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+
+          if [ -n "$base" ] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "Comparing $base..HEAD"
+            files=$(git diff --name-only "$base" HEAD)
+          else
+            echo "No usable base commit (new branch or first push): treating every model as changed."
+            files=$(git ls-files models results)
+          fi
+
+          # models/<name>/<anything> and results/<name>.json -> <name>
+          names=$(printf '%s\n' "$files" | awk -F/ '
+            $1 == "models"  && NF >= 3                     { print $2 }
+            $1 == "results" && NF == 2 && $2 ~ /\.json$/   { sub(/\.json$/, "", $2); print $2 }
+          ' | sort -u)
+
+          models=""
+          for name in $names; do
+            if ! printf '%s' "$name" | grep -Eq '^[a-z0-9_][a-z0-9_-]*$'; then
+              echo "::error::Invalid model folder name '$name': use lowercase letters, digits, '_' and '-'."
+              exit 1
+            fi
+            models="$models $name"
+          done
+
+          core=false
+          if printf '%s\n' "$files" | grep -Eq '^(ornizoo/|pyproject\.toml$|constraints-ci\.txt$)'; then core=true; fi
+
+          echo "Changed models:${models:- (none)}"
+          echo "Core changed: $core"
+          echo "models=${models# }" >> "$GITHUB_OUTPUT"
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+
+      - name: Check and score
+        env:
+          CHANGED: ${{ steps.changed.outputs.models }}
+          CORE: ${{ steps.changed.outputs.core }}
+        run: |
+          # No `-e`: a failing model must not stop the others from being scored.
+          set +e -uo pipefail
+          out=ci-results
+          mkdir -p "$out"
+          summary="$GITHUB_STEP_SUMMARY"
+          failed=0
+
+          # Strictly checked models first, then (after a core change) every other
+          # ranked model, whose differences are only warnings.
+          todo="$CHANGED"
+          if [ "$CORE" = "true" ]; then
+            for dir in models/*/; do
+              name=$(basename "$dir")
+              case "$name" in _*) continue ;; esac
+              case " $CHANGED " in *" $name "*) continue ;; esac
+              [ -f "$dir/model.yaml" ] && todo="$todo $name"
+            done
+          fi
+
+          echo "## Model scores" >> "$summary"
+          if [ -z "${todo// /}" ]; then
+            echo "No model folders or results files changed, so no models were scored." >> "$summary"
+            exit 0
+          fi
+          if [ "$CORE" = "true" ]; then
+            echo "The engine or its dependencies changed, so every model is re-scored. For models this pull request does not touch, differences from the committed results are warnings: the leaderboard workflow rewrites them after the merge." >> "$summary"
+          fi
+          echo "" >> "$summary"
+          echo "| Model | Check | Gust (m/s) | Soaring (m) | Agility (gates) | Featherweight (g) | Committed results |" >> "$summary"
+          echo "|---|---|---:|---:|---:|---:|---|" >> "$summary"
+          details="$RUNNER_TEMP/recomputed-details.md"
+          : > "$details"
+
+          for name in $todo; do
+            case " $CHANGED " in *" $name "*) strict=true ;; *) strict=false ;; esac
+            dir="models/$name"
+            committed="results/$name.json"
+            fresh="$out/$name.json"
+
+            # fail <message>: an error for changed models, a warning otherwise.
+            fail() {
+              if [ "$strict" = "true" ]; then echo "::error title=$name::$1"; failed=1
+              else echo "::warning title=$name::$1"; fi
+            }
+
+            if [ ! -f "$dir/model.yaml" ]; then
+              if [ -f "$committed" ]; then
+                fail "$committed exists but $dir/model.yaml does not. Remove the results file together with the model."
+                echo "| $name | missing model | | | | | stale |" >> "$summary"
+              else
+                echo "Model $name was removed; nothing to score."
+                echo "| $name | removed | | | | | |" >> "$summary"
+              fi
+              continue
+            fi
+
+            echo "::group::ornizoo check $dir"
+            ornizoo check "$dir"; rc=$?
+            echo "::endgroup::"
+            if [ $rc -ne 0 ]; then
+              fail "ornizoo check failed for $dir (see the log above)."
+              echo "| $name | failed | | | | | |" >> "$summary"
+              continue
+            fi
+
+            # Folders starting with '_' (the template) are checked but never ranked.
+            case "$name" in _*)
+              echo "| $name | ok | not ranked | | | | |" >> "$summary"
+              continue ;;
+            esac
+
+            echo "::group::ornizoo run $dir --challenge all"
+            ornizoo run "$dir" --challenge all --json "$fresh"; rc=$?
+            echo "::endgroup::"
+            if [ ! -f "$fresh" ]; then
+              fail "ornizoo run crashed before writing results for $dir."
+              echo "| $name | ok | run failed | | | | |" >> "$summary"
+              continue
+            fi
+            if [ $rc -ne 0 ]; then
+              fail "A challenge raised an error for $dir; see the 'error' entries in the results."
+            fi
+
+            if [ -f "$committed" ]; then
+              if diff -u --strip-trailing-cr "$committed" "$fresh" > "$out/$name.diff"; then
+                status="matches"
+              else
+                status="**differs**"
+                if [ "$strict" = "true" ]; then
+                  fail "$committed does not match the scores recomputed by CI. If your local run differs only because of the platform, replace your file with the recomputed one printed in the log (and in the job summary)."
+                else
+                  fail "$committed changes with this engine change; the leaderboard workflow rewrites it after the merge."
+                fi
+                echo "::group::Diff for $committed (committed -> recomputed)"
+                cat "$out/$name.diff"
+                echo "::endgroup::"
+                echo "::group::Recomputed $committed (copy this file)"
+                cat "$fresh"
+                echo "::endgroup::"
+                {
+                  printf '\n<details><summary>Recomputed <code>%s</code> (copy this file)</summary>\n\n' "$committed"
+                  printf '```json\n'
+                  cat "$fresh"
+                  printf '```\n\n</details>\n'
+                } >> "$details"
+              fi
+            else
+              status="none (created after merge)"
+            fi
+
+            row=$(python - "$fresh" <<'PY'
+          import json, sys
+          doc = json.load(open(sys.argv[1], encoding="utf-8"))
+          cells = []
+          for name in ("gust", "soaring", "agility", "featherweight"):
+              res = doc["challenges"].get(name, {})
+              if res.get("error"):
+                  cells.append("error")
+              elif name == "featherweight" and not res.get("details", {}).get("qualified"):
+                  cells.append(f"{res.get('score')} (not qualified)")
+              else:
+                  cells.append(str(res.get("score")))
+          print(" | ".join(cells))
+          PY
+            )
+            echo "| $name | ok | $row | $status |" >> "$summary"
+          done
+
+          if [ -s "$details" ]; then
+            cat "$details" >> "$summary"
+          fi
+          exit $failed
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-scores
+          path: ci-results/
+          if-no-files-found: ignore

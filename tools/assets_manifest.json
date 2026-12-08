@@ -1,0 +1,345 @@
+{
+  "about": "Blender-side assets for tools/blender/render_flight.py. Downloaded by tools/fetch_assets.py into the user cache (never into the repository). All from Poly Haven, CC0 1.0 (public domain).",
+  "source": "Poly Haven (https://polyhaven.com)",
+  "assets": [
+    {
+      "id": "autumn_field_puresky",
+      "name": "Autumn Field (Pure Sky)",
+      "group": "sky",
+      "type": "hdri",
+      "format": "exr",
+      "resolution": "2k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Jarod Guest",
+        "Sergej Majboroda"
+      ]
+    },
+    {
+      "id": "belfast_sunset_puresky",
+      "name": "Belfast Sunset (Pure Sky)",
+      "group": "sky",
+      "type": "hdri",
+      "format": "exr",
+      "resolution": "2k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Greg Zaal",
+        "Dimitrios Savva",
+        "Jarod Guest"
+      ]
+    },
+    {
+      "id": "bloem_field_sunrise",
+      "name": "Bloem Field Sunrise",
+      "group": "sky",
+      "type": "hdri",
+      "format": "exr",
+      "resolution": "2k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Jenelle van Heerden",
+        "Greg Zaal"
+      ]
+    },
+    {
+      "id": "island_tree_01",
+      "name": "Island Tree 01",
+      "group": "tree",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        12464.4,
+        4818.5,
+        5027.4
+      ]
+    },
+    {
+      "id": "island_tree_02",
+      "name": "Island Tree 02",
+      "group": "tree",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        8485.5,
+        4078.6,
+        3408.9
+      ]
+    },
+    {
+      "id": "tree_small_02",
+      "name": "Tree Small 02",
+      "group": "tree",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        2921.4,
+        4292.9,
+        4649.9
+      ]
+    },
+    {
+      "id": "shrub_01",
+      "name": "Shrub 01",
+      "group": "shrub",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        2586.9,
+        219.0,
+        396.0
+      ]
+    },
+    {
+      "id": "shrub_03",
+      "name": "Shrub 03",
+      "group": "shrub",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        1366.9,
+        151.2,
+        402.8
+      ]
+    },
+    {
+      "id": "grass_medium_01",
+      "name": "Grass Medium 01",
+      "group": "shrub",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        7266.3,
+        1259.2,
+        1177.1
+      ]
+    },
+    {
+      "id": "grass_medium_02",
+      "name": "Grass Medium 02",
+      "group": "shrub",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        3580.0,
+        1406.5,
+        1448.3
+      ]
+    },
+    {
+      "id": "fern_02",
+      "name": "Fern 02",
+      "group": "shrub",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        1972.5,
+        1724.0,
+        427.7
+      ]
+    },
+    {
+      "id": "dandelion_01",
+      "name": "Dandelion 01",
+      "group": "flower",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        4214.3,
+        257.8,
+        170.5
+      ]
+    },
+    {
+      "id": "periwinkle_plant",
+      "name": "Periwinkle Plant",
+      "group": "flower",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "dimensions_mm": [
+        1248.8,
+        334.9,
+        410.9
+      ]
+    },
+    {
+      "id": "celandine_01",
+      "name": "Celandine 01",
+      "group": "flower",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        3492.5,
+        933.5,
+        934.7
+      ]
+    },
+    {
+      "id": "flower_gazania",
+      "name": "Flower Gazania",
+      "group": "flower",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "James Ray Cock",
+        "Jenelle van Heerden"
+      ],
+      "dimensions_mm": [
+        1578.9,
+        810.2,
+        400.5
+      ]
+    },
+    {
+      "id": "boulder_01",
+      "name": "Boulder 01",
+      "group": "rock",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        1272.7,
+        1830.7,
+        1003.9
+      ]
+    },
+    {
+      "id": "rock_moss_set_01",
+      "name": "Rock Moss Set 01",
+      "group": "rock",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Kless Gyzen"
+      ],
+      "dimensions_mm": [
+        8004.6,
+        6948.8,
+        1768.3
+      ]
+    },
+    {
+      "id": "mountainside",
+      "name": "Mountainside",
+      "group": "rock",
+      "type": "model",
+      "format": "blend",
+      "resolution": "1k",
+      "api": "https://api.polyhaven.com/files/{id}",
+      "page": "https://polyhaven.com/a/{id}",
+      "license": "CC0-1.0",
+      "authors": [
+        "Dario Barresi",
+        "Rico Cilliers"
+      ],
+      "dimensions_mm": [
+        10214.4,
+        5254.6,
+        10526.7
+      ]
+    }
+  ]
+}

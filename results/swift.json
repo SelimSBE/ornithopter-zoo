@@ -1,0 +1,113 @@
+{
+  "model": "swift",
+  "folder": "swift",
+  "author": "ornithopter-zoo contributors",
+  "mass_g": 45.0,
+  "wingspan_m": 0.544,
+  "ornizoo_version": "0.2.0",
+  "challenges": {
+    "gust": {
+      "score": 10.415,
+      "unit": "m/s",
+      "details": {
+        "qualified": true,
+        "per_seed": [
+          {
+            "seed": 1,
+            "score": 10.225,
+            "t_end": 45.9,
+            "reason": "left radius",
+            "qualified": true
+          },
+          {
+            "seed": 2,
+            "score": 7.5475,
+            "t_end": 35.19,
+            "reason": "left radius",
+            "qualified": true
+          },
+          {
+            "seed": 3,
+            "score": 13.4725,
+            "t_end": 58.89,
+            "reason": "left radius",
+            "qualified": true
+          }
+        ],
+        "fail_radius_m": 2.088,
+        "cruise_speed": 9.0
+      }
+    },
+    "soaring": {
+      "score": 55.5817,
+      "unit": "m",
+      "details": {
+        "crashed": false,
+        "t_end": 60.0,
+        "max_altitude": 86.2914,
+        "final_altitude": 86.2914,
+        "distance_x": 358.401,
+        "in_ribbon_frac": 1.0,
+        "battery_J": 4.5,
+        "energy_used_J": 4.4378
+      }
+    },
+    "agility": {
+      "score": 21.0,
+      "unit": "gates",
+      "details": {
+        "cleared": 21,
+        "missed": 0,
+        "crashed": false,
+        "t_end": 20.0,
+        "gate_radius_m": 0.816,
+        "miss_distances": [
+          0.508,
+          0.734,
+          0.522,
+          0.634,
+          0.802,
+          0.703,
+          0.638,
+          0.734,
+          0.598,
+          0.709,
+          0.614,
+          0.656,
+          0.645,
+          0.626,
+          0.663,
+          0.614,
+          0.662,
+          0.619,
+          0.647,
+          0.635,
+          0.634
+        ]
+      }
+    },
+    "efficiency": {
+      "score": 2.161,
+      "unit": "mgd/E",
+      "details": {
+        "crashed": false,
+        "distance_m": 508.75,
+        "altitude_change_m": -0.0012,
+        "energy_used_J": 103.7511,
+        "energy_effective_J": 103.9298,
+        "mean_speed": 8.4792,
+        "reason": "ok",
+        "t_end": 60.0,
+        "mean_power_W_per_kg": 38.4263
+      }
+    },
+    "featherweight": {
+      "score": 45.0,
+      "unit": "g",
+      "details": {
+        "qualified": true,
+        "mass_g": 45.0
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Exact versions CI installs (pip install -c constraints-ci.txt ...).
+#
+# Scores depend on the floating-point behaviour of MuJoCo and numpy, so the
+# official results in results/ and leaderboards/ are defined by CI on Linux
+# with these versions. Change them only in a pull request that also
+# re-scores every model (the leaderboard workflow does that after the merge).
+mujoco==4.1.0
+numpy==2.5.5
+pyyaml==6.0.4
