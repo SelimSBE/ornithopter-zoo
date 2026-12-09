@@ -590,7 +590,7 @@ async function main() {
   const differ = match.filter(([, v]) => v === false).map(([k]) => k);
   $('footer-note').append(' ', differ.length
     ? `Note: scores of ${differ.join(', ')} differ from the committed results/*.json.`
-    : match.length && match.every(([, v]) => v === true) ? 'Scores are identical to the committed results/*.json, the source of leaderboards/.' : '',
+    : match.length && match.every(([, v]) => v === true) ? 'Scores matched results/*.json when this data was built. The official leaderboards/ are recomputed on the CI machines and can differ in the last digit.' : '',
   ` Built with ornizoo ${idx.ornizoo_version}.`);
   window.addEventListener('hashchange', route);
   route();
