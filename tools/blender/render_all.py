@@ -66,13 +66,17 @@ SHOTS = {
         still=dict(flight="agility", scene="meadow", start=0.5, seconds=5.0, time=1.875,
                    exact=True, camera="azimuth=70,elevation=-6,distance=2.4,look_sigma=0.05"),
         studio=dict(flight="free", start=1.0, seconds=2.5, time=2.08, exact=True),
-        sequence=dict(flight="agility", scene="meadow", start=1.0, seconds=2.6, n=8)),
+        # through a banked turn: upstroke tuck and spread downstroke both show
+        sequence=dict(flight="agility", scene="meadow", start=1.45, seconds=1.2, n=8)),
     "swift": dict(
         flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
         clip=dict(flight="agility", scene="hills", start=0.5, seconds=4.0, slowmo=1.0,
                   res="960x540"),
-        still=dict(flight="agility", scene="hills", start=0.5, seconds=5.0, time=2.5),
-        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.4)),
+        # mid-downstroke in the slalom, banked towards the camera, tail fanned 1.8
+        still=dict(flight="agility", scene="hills", start=0.5, seconds=5.0, time=1.465,
+                   exact=True, camera="azimuth=70,elevation=-6,distance=1.5,look_sigma=0.05"),
+        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.4),
+        sequence=dict(flight="agility", scene="hills", start=1.15, seconds=1.0, n=8)),
 }
 
 #: Studio group shot: the crow (main, posed at ``time``) and the others
@@ -81,11 +85,11 @@ SHOTS = {
 #: models are scaled up (last number) so they read next to the crow: the
 #: group shot is NOT to scale (say so wherever it is shown).
 GROUP = dict(
-    main=("crow", "free"), start=1.0, seconds=2.5, time=2.08,
-    camera="azimuth=35,elevation=18,distance=4.0,fstop=16,orbit=0,look_z=-0.2",
-    extras=[("swift", "free", 2.4, 0.562, -0.278, 0.05, -10, 1.6),
-            ("dragonfly", "tour", 2.2, -0.07, 0.622, 0.0, 10, 1.8),
-            ("hummingbird", "tour", 2.2, 0.491, 0.344, -0.2, 20, 2.8)])
+    main=("crow", "agility"), start=0.5, seconds=5.0, time=1.875,
+    camera="azimuth=60,elevation=12,distance=4.0,fstop=16,orbit=0,look_z=-0.1,look_sigma=0.05",
+    extras=[("swift", "agility", 1.465, 0.49, -0.05, 0.12, 0, 1.5),
+            ("dragonfly", "tour", 2.37, -0.265, 0.44, 0.0, 10, 1.8),
+            ("hummingbird", "tour", 2.21, 0.23, 0.50, -0.25, 25, 2.6)])
 MEDIA = REPO / "docs" / "media" / "render"
 GIF_MAX = 6_000_000
 
@@ -153,7 +157,8 @@ def make_media(work: Path, names, fps: float):
                 shutil.copyfile(src, MEDIA / dest)
         if (d / "clip" / "clip.mp4").exists():
             shutil.copyfile(d / "clip" / "clip.mp4", MEDIA / f"{name}.mp4")
-        fr = frames(d / "clip" / "frames")
+        # GIF/WebP only from a finished clip (its MP4 exists), not a partial one.
+        fr = frames(d / "clip" / "frames") if (d / "clip" / "clip.mp4").exists() else []
         if fr:
             small = [resize(f, 720) for f in fr]
             clips[name] = small
@@ -183,6 +188,8 @@ def main(argv=None) -> int:
     ap.add_argument("--skip-clips", action="store_true")
     ap.add_argument("--skip-stills", action="store_true")
     ap.add_argument("--skip-export", action="store_true", help="reuse exported flights")
+    ap.add_argument("--kinds", default="clip,still,studio,sequence,group",
+                    help="what to render (comma list), e.g. still,studio,group for stills only")
     ap.add_argument("--media-only", action="store_true")
     ap.add_argument("--fps", type=float, default=30.0)
     args = ap.parse_args(argv)
@@ -190,7 +197,8 @@ def main(argv=None) -> int:
     cache = default_cache()
     work = args.work or cache / "render"
     names = [n for n in (args.only or list(SHOTS) + ["group"]) if n != "group"]
-    do_group = not args.only or "group" in args.only
+    kinds = set(args.kinds.split(","))
+    do_group = (not args.only or "group" in args.only) and "group" in kinds
     if not args.media_only:
         blender = find_blender(args.blender, cache)
         script = REPO / "tools" / "blender" / "render_flight.py"
@@ -217,18 +225,20 @@ def main(argv=None) -> int:
             def job(spec, scene, *extra):
                 return bl + ["--flight", flight(name, spec["flight"]), "--scene", scene,
                              "--start", spec["start"], "--seconds", spec["seconds"], *extra]
-            if not args.skip_clips:
+            if not args.skip_clips and "clip" in kinds:
                 c = shot["clip"]
                 run(job(c, c["scene"], "--out", d / "clip", "--slowmo", c["slowmo"],
                         "--res", c["res"]), log)
             if not args.skip_stills:
                 for key, scene in (("still", shot["still"]["scene"]), ("studio", "studio")):
+                    if key not in kinds:
+                        continue
                     s = shot[key]
                     run(job(s, scene, "--out", d / key, "--still", "1920x1080",
                             "--still-time", s["time"],
                             *(["--exact-time"] if s.get("exact") else []),
                             *(["--camera", s["camera"]] if s.get("camera") else [])), log)
-                if shot.get("sequence"):
+                if shot.get("sequence") and "sequence" in kinds:
                     q = shot["sequence"]
                     run(job(q, q["scene"], "--sequence", q["n"], "--res", "1920x1080",
                             "--out", d / "sequence"), log)

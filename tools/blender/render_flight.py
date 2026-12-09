@@ -239,10 +239,28 @@ def _dedupe_faces(verts, faces):
 ALBEDO = 0.8
 
 
+def albedo_scale(fl: Flight) -> float:
+    """Factor putting the model's whitest surfaces (99th percentile of the
+    linear luminance over all faces) at :data:`ALBEDO`. The engine's palette
+    is tuned for MuJoCo's lighting (its whites are deliberately a little
+    darker, e.g. #bcc1c8); Blender's physical lights want the true albedo.
+    Colours keep their ratios, so stripes darken or lighten with the whites."""
+    lum = []
+    for k, m in enumerate(fl.meta["meshes"]):
+        if m["look"] in ("eye", "glint", "glow"):
+            continue
+        c = srgb_to_linear(fl.a[f"mesh{k}_colors"].reshape(-1, 4)[:, :3])
+        lum.append(c @ np.array([0.2126, 0.7152, 0.0722], np.float32))
+    top = float(np.percentile(np.concatenate(lum), 99)) if lum else 1.0
+    return float(np.clip(ALBEDO / max(top, 1e-3), 0.6, 1.5))
+
+
 def build_ornithopter(fl: Flight, mats: dict, coll) -> list:
     """One object per visual body (fuselage, wing0 ...), every mesh of that
     body merged with a material slot per look. Returns the objects."""
     meshes = fl.meta["meshes"]
+    scale = albedo_scale(fl)
+    print(f"{fl.meta['model']}: albedo scale {scale:.2f}")
     objs = []
     for b, part in enumerate(fl.meta["parts"]):
         V, F, C, UV, MI, slots = [], [], [], [], [], []
@@ -271,10 +289,11 @@ def build_ornithopter(fl: Flight, mats: dict, coll) -> list:
         me.validate(clean_customdata=False)
         cols = np.concatenate(C).reshape(-1, 4).copy()
         # Engine colours are sRGB: converted to linear exactly once, here
-        # (the Attribute node passes float colours through unchanged).
-        # Then a physical albedo cap: real white foam/plastic reflects ~80 %,
-        # so sunlit white keeps its shading instead of clipping.
-        cols[:, :3] = srgb_to_linear(cols[:, :3]) * ALBEDO
+        # (the Attribute node passes float colours through unchanged), then
+        # scaled so the model's whites have a physical albedo (see
+        # albedo_scale): real white foam/plastic reflects ~80 %, so sunlit
+        # white keeps its shading instead of clipping.
+        cols[:, :3] = srgb_to_linear(cols[:, :3]) * scale
         if len(me.loops) == len(cols):
             attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
             attr.data.foreach_set("color", cols.ravel())
@@ -457,7 +476,7 @@ def ornithopter_materials(meta) -> dict:
             coat = {"shell": 0.55, "glossy": 0.6, "sheen": 0.3, "panel": 0.2}.get(look, 0.0)
             metal = 1.0 if look == "metal" else 0.0
             p = _principled(nt, col, rough=rough, coat=coat, metal=metal,
-                            sss=0.04 if look == "shell" else 0.0)
+                            sss=0.0)   # (default SSS radii tint white shells red)
             link(nt, sock(p, "BSDF", True), out.inputs["Surface"])
         mats[look] = mat
     mat, nt, out = new_material("orni_default")
@@ -1341,12 +1360,12 @@ def studio(ctx: Ctx):
     return {
         "anchor": (0.0, 0.0, max(0.9 * b, 0.2)),
         "studio": True,
-        "camera": {"azimuth": 55.0, "elevation": 12.0, "distance": 3.0 * b, "lens": 85.0,
+        "camera": {"azimuth": 55.0, "elevation": 12.0, "distance": 3.4 * b, "lens": 85.0,
                    # small models are shot close: stop down to keep them sharp
-                   "fstop": float(np.clip(8.0 * (0.5 / b) ** 0.7, 8.0, 22.0)),
+                   "fstop": float(np.clip(16.0 * (0.5 / b) ** 0.5, 16.0, 22.0)),
                    "orbit": 16.0, "sigma": 0.6, "body_heading": 0.35},
         "shutter": 0.35,
-        "still_shutter": 0.05,
+        "still_shutter": 0.02,
         "exposure": -0.9,     # white shells keep their shading under AgX
         "build": build_studio,
     }
@@ -1792,7 +1811,8 @@ def main():
             t = spread_pose_time(fl, t, start, start + length, sim_per_frame)
         print(f"still at flight time {t:.3f} s")
         for ex in args.extra:
-            pose_extra(ex, fl, t, offset, bpy.data.collections["ornithopter"])
+            pose_extra(ex, fl, t, offset, bpy.data.collections["ornithopter"],
+                       exact=args.exact_time)
         sc.frame_set(int(math.floor(1 + (t - start) / sim_per_frame)),
                      subframe=float((1 + (t - start) / sim_per_frame) % 1.0))
         # A still is sharp on the body: freeze the camera (no camera-motion
@@ -1823,6 +1843,9 @@ def main():
             a, b = (int(x) for x in args.frames.split(":"))
         sc.frame_start, sc.frame_end = a, b
         sc.render.filepath = str(frames_dir / "f_####")
+        # Resume: frames already on disk are kept (re-run to continue a
+        # stopped clip; delete the folder to start over).
+        sc.render.use_overwrite = False
         bpy.ops.render.render(animation=True)
         if not args.no_mp4 and not args.frames:
             files = sorted(p.name for p in frames_dir.glob("f_*.png"))
@@ -1880,7 +1903,7 @@ def _heading(q):
     return math.atan2(x.y, x.x)
 
 
-def pose_extra(spec_str, fl, t_main, offset, coll):
+def pose_extra(spec_str, fl, t_main, offset, coll, exact=False):
     """Freeze another flight's pose (static, no motion blur) next to the
     main model: for the group shot. Same real scale, same materials code."""
     fields = spec_str.split(":")
@@ -1897,7 +1920,8 @@ def pose_extra(spec_str, fl, t_main, offset, coll):
     scale = nums[5] if len(nums) >= 6 else 1.0
     roll = nums[6] if len(nums) >= 7 else 0.0
     ex = Flight(path)
-    t = spread_pose_time(ex, t, 0.0, float(ex.time[-1]), 1.0 / ex.fps)
+    if not exact:
+        t = spread_pose_time(ex, t, 0.0, float(ex.time[-1]), 1.0 / ex.fps)
     i = ex.index(t)
     im = fl.index(t_main)
     h_main = _heading(fl.a["body_quat"][im].astype(float))

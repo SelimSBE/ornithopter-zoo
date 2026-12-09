@@ -63,12 +63,17 @@ def test_transforms_finite(exported):
     assert np.all(dots > 0)
 
 
-def test_part_poses_match_engine(exported):
-    """Every exported part pose equals the engine's own visual pose (the
-    mocap bodies set by ``Simulation.update_visuals``) at a control step."""
-    meta, out = exported
+@pytest.mark.parametrize("name", ["crow", "swift"])
+def test_part_poses_match_engine(name, tmp_path):
+    """Every exported part pose (wings, folding hands, tail feathers) equals
+    the engine's own visual pose (the mocap bodies set by
+    ``Simulation.update_visuals``) at a control step."""
+    out = tmp_path / "f.npz"
+    meta = export.export_flight(ROOT / "models" / name, out, challenge="agility",
+                                seconds=0.5, fps=20, subframes=4)
+    assert {"hand0", "tail0"} <= set(meta["parts"])
     _, a = export.load_flight(out)
-    rec = export.record(export.load_model(ROOT / "models" / "crow"), "agility", 0.25)
+    rec = export.record(export.load_model(ROOT / "models" / name), "agility", 0.25)
     sim = rec["sim"]
     sim.update_visuals()
     i = int(np.argmin(np.abs(a["time"] - sim.t)))

@@ -71,7 +71,7 @@ launch:
 cruise_speed: 9.0
 
 visual:                         # how it is drawn (cosmetic only, see models/_template)
-  style: bionic_swift            # a robot swift: slim shell, solid leading panel, translucent ribbed skin
+  style: bionic_swift            # a robot swift: scythe wings (same span and area), ribbed skin, forked tail
   colors: {body: "#bec3ca", belly: "#abb2bc", wing: "#cad0daa0", accent: "#45669e"}   # renders off-white
   accent: stripe
-  proportions: {feathers: 7, tail_feathers: 6}   # 7 wing ribs, 6 forked tail blades
+  proportions: {feathers: 7, tail_feathers: 6}   # 7 wing ribs (5 fan from the wrist), 6 tail blades

@@ -111,7 +111,8 @@ body: the camera is frozen and only the wings keep a hint of motion blur
 * `--engine eevee|cycles`, `--samples`, `--res`, `--slowmo`, `--frames a:b`
 * `--camera azimuth=..,elevation=..,distance=..,fstop=..,look_z=..` (camera overrides)
 * `--still-time T --exact-time` (exact instant instead of the nearest wings-spread one)
-* `--extra FLIGHT.npz:t:fwd:left:up:yaw[:scale]` (pose another model in a still; used for the group shot)
+* `--extra FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll]]` (pose another model in a still; used for the group shot)
+* `--shutter S` (shutter in frames; 0 turns motion blur off)
 * `--seed`, `--density`, `--save-blend`
 * `--inspect-assets` (list the objects, LODs and sizes of the cached assets)
 
@@ -133,8 +134,16 @@ The work files (flights, frames, logs) go to `~/.cache/ornithopter-zoo/render`.
 The shots (challenge, clip window, slow motion, still time) are set in
 `SHOTS` in `render_all.py`, and the group shot in `GROUP`. Per model the media
 are `<model>.png` (nature still), `<model>_studio.png`, `<model>.mp4`,
-`<model>.gif` and `<model>.webp`; plus `crow_sequence.png`,
-`studio_group.png`, `hero.png` (the group shot) and `hero.gif` (2x2 montage).
+`<model>.gif` and `<model>.webp`; plus `crow_sequence.png` (a banked turn),
+`swift_sequence.png` (the slalom), `studio_group.png` and `hero.png` (the
+group shot) and `hero.gif` (2x2 montage of the four clips, built only once all
+four clips exist).
+
+Typical times on the development machine (Cycles CPU, 12 cores): a 1920x1080
+nature still 2.5 to 6 minutes (the garden is the slowest), a studio still
+about 1 minute, a 1280x720 garden or pond clip frame about 40 s, a 960x540
+meadow clip frame 3 to 4 minutes (the trees). A full run with clips takes
+many hours; run it overnight, or use `--kinds still,studio` first.
 
 ## Rendering choices
 
