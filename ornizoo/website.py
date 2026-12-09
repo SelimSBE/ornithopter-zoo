@@ -793,7 +793,9 @@ def cmd_site_serve(args) -> None:
                           ".js": "text/javascript", ".mjs": "text/javascript",
                           ".json": "application/json", ".css": "text/css",
                           ".bin": "application/octet-stream", ".html": "text/html",
-                          ".png": "image/png", ".svg": "image/svg+xml"}
+                          ".png": "image/png", ".svg": "image/svg+xml",
+                          ".jpg": "image/jpeg", ".webp": "image/webp",
+                          ".mp4": "video/mp4"}
 
     handler = functools.partial(Handler, directory=str(Path(args.dir).resolve()))
     with http.server.ThreadingHTTPServer((args.bind, args.port), handler) as httpd:

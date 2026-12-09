@@ -3,93 +3,394 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ornithopter-zoo: leaderboards and replays</title>
-<meta name="description" content="Leaderboards and 3D replays of the simulated flapping-wing robots of ornithopter-zoo.">
-<meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="css/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 18 3 9c4 9 8 11 13 11s9-2 13-11z' fill='%235b7fae'/%3E%3C/svg%3E">
-<!-- The only external dependency: three.js, pinned here (and only here). -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
-<script type="module" src="js/app.js"></script>
+<title>ornithopter-zoo: simulated flapping-wing aircraft, scored in the open</title>
+<meta name="description" content="An open-source zoo of simulated ornithopters, from a 19 g hummingbird to a 400 g crow, flown in MuJoCo under the same rules and scored on five challenges. Add your own.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0b0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 18 3 9c4 9 8 11 13 11s9-2 13-11z' fill='%23e9a948'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<!-- Optional web fonts, loaded by the visitor's browser; the page falls back to
+     system serif / monospace fonts when they are unavailable. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;display=swap">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="preload" as="image" href="media/crow-poster.jpg">
+<script type="module" src="js/home.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 18 3 9c4 9 8 11 13 11s9-2 13-11z"/><circle cx="16" cy="17" r="2.2"/></svg>
-    <a href="#/leaderboard" class="title">ornithopter-zoo</a>
-    <span class="tagline">simulated flapping-wing robots, scored</span>
-  </div>
-  <nav class="main-nav" aria-label="Main">
-    <a href="#/leaderboard" data-nav="leaderboard">Leaderboards</a>
-    <a href="#/watch" data-nav="watch">Replays</a>
-    <a href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/CONTRIBUTING.md" rel="noopener">How to add your model</a>
+
+<header class="site-nav site-nav--overlay">
+  <a class="site-nav__brand" href="index.html">
+    <svg class="site-nav__logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 18 3 9c4 9 8 11 13 11s9-2 13-11z"/><circle cx="16" cy="17" r="2.2"/></svg>
+    <span>ornithopter-zoo</span>
+  </a>
+  <nav class="site-nav__links" aria-label="Main">
+    <a href="index.html" data-nav="home" aria-current="page">Home</a>
+    <a href="leaderboard.html#/leaderboard" data-nav="leaderboard">Leaderboards</a>
+    <a href="leaderboard.html#/watch" data-nav="watch">Replays</a>
+    <a href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/CONTRIBUTING.md" rel="noopener">Add a model</a>
     <a href="https://github.com/SelimSBE/ornithopter-zoo" rel="noopener">GitHub</a>
   </nav>
 </header>
 
-<div id="banner" class="banner" role="alert" hidden></div>
-
 <main id="main" tabindex="-1">
-  <section id="view-leaderboard" class="view" aria-labelledby="lb-heading" hidden>
-    <h1 id="lb-heading" class="visually-hidden">Leaderboards</h1>
-    <div class="tabs" role="tablist" aria-label="Challenges" id="lb-tabs"></div>
-    <div id="lb-panel" class="panel" role="tabpanel" tabindex="0"></div>
+
+  <!-- ============================== HERO ============================== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__media footage" data-footage>
+      <video class="footage__video" muted loop playsinline preload="metadata"
+             poster="media/crow-poster.jpg" aria-hidden="true" tabindex="-1">
+        <source src="media/crow.mp4" type="video/mp4">
+      </video>
+      <div class="grade grade--hero"></div>
+    </div>
+    <div class="hero__content">
+      <p class="kicker reveal-load" style="--d: 0">An open-source zoo of flapping-wing aircraft</p>
+      <h1 id="hero-title" class="hero__title">
+        <span class="line reveal-load" style="--d: 1">Flapping flight,</span>
+        <span class="line reveal-load" style="--d: 2"><em>on trial.</em></span>
+      </h1>
+      <p class="hero__lede reveal-load" style="--d: 3">
+        <span data-count="models">Four</span> simulated ornithopters, from a
+        <span class="nowrap"><span data-model="hummingbird" data-field="mass_g">19</span>&nbsp;g hummingbird</span>
+        to a <span class="nowrap"><span data-model="crow" data-field="mass_g">400</span>&nbsp;g crow</span>,
+        flown in MuJoCo under the same rules and scored on
+        <span data-count="challenges">five</span> challenges. Open source. Bring your own.
+      </p>
+      <div class="cta-row reveal-load" style="--d: 4">
+        <a class="btn btn--primary" href="leaderboard.html#/leaderboard">See the leaderboards <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn--ghost" href="https://github.com/SelimSBE/ornithopter-zoo" rel="noopener">Add your ornithopter on GitHub <span aria-hidden="true">&nearr;</span></a>
+      </div>
+    </div>
+    <p class="hero__credit">Crow, agility challenge, banked turn &middot; rendered in Blender from the simulated flight <button type="button" class="motion-toggle" aria-pressed="false" hidden>Pause footage</button></p>
+    <a class="hero__scroll" href="#premise"><span>Meet the cast</span><span class="hero__scroll-line" aria-hidden="true"></span></a>
   </section>
 
-  <section id="view-watch" class="view" aria-labelledby="sim-heading" hidden>
-    <h1 id="sim-heading" class="visually-hidden">Replay</h1>
-    <div class="sim-layout">
-      <div class="stage-wrap">
-        <div class="pickers" role="group" aria-label="Replay selection">
-          <label>Challenge <select id="pick-challenge"></select></label>
-          <label>Model <select id="pick-model"></select></label>
-          <label id="pick-seed-wrap" hidden>Seed <select id="pick-seed"></select></label>
-          <label>Compare <select id="pick-ghost"><option value="">no ghost</option></select></label>
-        </div>
-        <div class="stage" id="stage">
-          <canvas id="viewport" aria-label="3D replay of the simulated flight"></canvas>
-          <div class="hud hud-left" id="hud-left" aria-hidden="true"></div>
-          <div class="hud hud-right" id="hud-right" aria-hidden="true"></div>
-          <div class="stage-msg" id="stage-msg" role="status"></div>
-        </div>
-        <div class="controls" role="group" aria-label="Playback">
-          <button id="btn-play" class="btn icon" type="button" aria-label="Play" title="Play / pause (Space)"><span aria-hidden="true">&#9654;</span></button>
-          <button id="btn-restart" class="btn icon" type="button" aria-label="Restart" title="Restart (Home)"><span aria-hidden="true">&#8634;</span></button>
-          <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Replay time">
-          <output id="time-out" class="time" for="scrub">0.00 / 0.00 s</output>
-          <label class="speed">Speed
-            <select id="speed">
-              <option value="0.1">0.1×</option>
-              <option value="0.25">0.25×</option>
-              <option value="0.5">0.5×</option>
-              <option value="1" selected>1×</option>
-              <option value="2">2×</option>
-            </select>
-          </label>
-          <div class="cams" role="group" aria-label="Camera">
-            <button type="button" class="btn small" data-cam="chase" aria-pressed="true" title="Chase camera (1)">Chase</button>
-            <button type="button" class="btn small" data-cam="orbit" aria-pressed="false" title="Orbit with mouse or touch (2)">Orbit</button>
-            <button type="button" class="btn small" data-cam="side" aria-pressed="false" title="Side view (3)">Side</button>
-          </div>
-        </div>
-        <p class="hint">Keys: Space play/pause, ← → step (Shift: 1 s), Home restart, 1 2 3 cameras, [ ] speed. Orbit: drag to turn, wheel or pinch to zoom.</p>
+  <!-- ============================== PREMISE ============================== -->
+  <section class="premise" id="premise" aria-labelledby="premise-title">
+    <div class="premise__text">
+      <p class="kicker reveal">The premise</p>
+      <h2 id="premise-title" class="statement reveal">
+        Every model is a YAML file and a Python controller.
+        Every one flies the same <em>five challenges</em> in the same simulator.
+      </h2>
+      <ul class="facts reveal" aria-label="The zoo in numbers">
+        <li><b data-count="models">4</b><span>models in the zoo</span></li>
+        <li><b data-count="challenges">5</b><span>challenges</span></li>
+        <li><b data-count="gust_seeds">3</b><span>gust seeds per run</span></li>
+        <li><b><span data-fact="power_per_kg">100</span>&nbsp;W/kg</b><span>power limit for all</span></li>
+      </ul>
+    </div>
+    <figure class="premise__figure reveal">
+      <img src="media/cast-1920.jpg"
+           srcset="media/cast-960.jpg 960w, media/cast-1920.jpg 1920w"
+           sizes="(min-width: 1100px) 70vw, 100vw" width="1920" height="1080" loading="lazy" decoding="async"
+           alt="The four ornithopters on a dark studio floor: a swift with long swept wings at upper left, the crow with feathered wings spread in the centre, the dragonfly with two pairs of translucent wings on the right and the green and white hummingbird at lower left.">
+      <figcaption>The cast. Studio group shot, not to scale: the three small models are enlarged to stand beside the crow.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============================== CAST ============================== -->
+  <section class="cast" id="cast" aria-labelledby="cast-title">
+    <h2 id="cast-title" class="visually-hidden">The cast</h2>
+
+    <article class="scene" id="hummingbird" data-model-scene="hummingbird" aria-labelledby="name-hummingbird">
+      <div class="scene__media footage" data-footage data-parallax>
+        <video class="footage__video" muted loop playsinline preload="none"
+               poster="media/hummingbird-poster.jpg" aria-hidden="true" tabindex="-1">
+          <source src="media/hummingbird.mp4" type="video/mp4">
+        </video>
+        <div class="grade"></div>
       </div>
-      <aside class="sim-info" id="sim-info" aria-live="polite"></aside>
+      <div class="scene__body">
+        <div class="scene__intro reveal">
+          <p class="scene__index">N&ordm;&nbsp;01 <span>/ 04</span></p>
+          <h3 class="scene__name" id="name-hummingbird">Hummingbird</h3>
+          <p class="scene__line">A tailless hoverer. One pair of broad wings beats fore and aft in a horizontal stroke plane, like a hovering hummingbird.</p>
+          <dl class="specs">
+            <div><dt>Mass</dt><dd><span data-model="hummingbird" data-field="mass_g">19</span>&nbsp;g</dd></div>
+            <div><dt>Wingspan</dt><dd><span data-model="hummingbird" data-field="wingspan_m">0.16</span>&nbsp;m</dd></div>
+            <div><dt>Flapping, max</dt><dd><span data-model="hummingbird" data-field="f_max_hz">46</span>&nbsp;Hz</dd></div>
+          </dl>
+        </div>
+        <div class="standings reveal" data-standings="hummingbird">
+          <h4 class="standings__title">Standing in the challenges</h4>
+          <ol>
+            <li data-challenge="gust"><span class="st-c">Gust</span><span class="st-r">4th</span><span class="st-s">9.66 m/s</span></li>
+            <li data-challenge="soaring"><span class="st-c">Soaring</span><span class="st-r">4th</span><span class="st-s">2.61 m</span></li>
+            <li data-challenge="agility" class="is-first"><span class="st-c">Agility</span><span class="st-r">1st</span><span class="st-s">33 gates</span></li>
+            <li data-challenge="efficiency"><span class="st-c">Efficiency</span><span class="st-r">4th</span><span class="st-s">0.69</span></li>
+            <li data-challenge="featherweight" class="is-first"><span class="st-c">Featherweight</span><span class="st-r">1st</span><span class="st-s">19 g</span></li>
+          </ol>
+        </div>
+        <p class="scene__credit">Garden tour, a showcase hover route &middot; 2.5&times; slow motion &middot; rendered in Blender from the simulated flight <button type="button" class="motion-toggle" aria-pressed="false" hidden>Pause footage</button></p>
+      </div>
+    </article>
+
+    <article class="scene scene--right" id="swift" data-model-scene="swift" aria-labelledby="name-swift">
+      <div class="scene__media footage footage--swift" data-footage data-parallax>
+        <video class="footage__video" muted loop playsinline preload="none"
+               poster="media/swift-poster.jpg" aria-hidden="true" tabindex="-1">
+          <source src="media/swift.mp4" type="video/mp4">
+        </video>
+        <div class="grade"></div>
+      </div>
+      <div class="scene__body">
+        <div class="scene__intro reveal">
+          <p class="scene__index">N&ordm;&nbsp;02 <span>/ 04</span></p>
+          <h3 class="scene__name" id="name-swift">Swift</h3>
+          <p class="scene__line">Long membrane wings that fold at the wrist: spread to climb and soar, swept back to fly fast, folded unevenly to roll.</p>
+          <dl class="specs">
+            <div><dt>Mass</dt><dd><span data-model="swift" data-field="mass_g">45</span>&nbsp;g</dd></div>
+            <div><dt>Wingspan</dt><dd><span data-model="swift" data-field="wingspan_m">0.544</span>&nbsp;m</dd></div>
+            <div><dt>Flapping, max</dt><dd><span data-model="swift" data-field="f_max_hz">12</span>&nbsp;Hz</dd></div>
+          </dl>
+        </div>
+        <div class="standings reveal" data-standings="swift">
+          <h4 class="standings__title">Standing in the challenges</h4>
+          <ol>
+            <li data-challenge="gust"><span class="st-c">Gust</span><span class="st-r">3rd</span><span class="st-s">10.41 m/s</span></li>
+            <li data-challenge="soaring" class="is-first"><span class="st-c">Soaring</span><span class="st-r">1st</span><span class="st-s">55.58 m</span></li>
+            <li data-challenge="agility"><span class="st-c">Agility</span><span class="st-r">2nd</span><span class="st-s">21 gates</span></li>
+            <li data-challenge="efficiency"><span class="st-c">Efficiency</span><span class="st-r">2nd</span><span class="st-s">2.16</span></li>
+            <li data-challenge="featherweight"><span class="st-c">Featherweight</span><span class="st-r">2nd</span><span class="st-s">45 g</span></li>
+          </ol>
+        </div>
+        <p class="scene__credit">Agility challenge, the slalom &middot; cut to the frames where the swift is in shot &middot; rendered in Blender from the simulated flight <button type="button" class="motion-toggle" aria-pressed="false" hidden>Pause footage</button></p>
+      </div>
+    </article>
+
+    <article class="scene" id="dragonfly" data-model-scene="dragonfly" aria-labelledby="name-dragonfly">
+      <div class="scene__media footage" data-footage data-parallax>
+        <video class="footage__video" muted loop playsinline preload="none"
+               poster="media/dragonfly-poster.jpg" aria-hidden="true" tabindex="-1">
+          <source src="media/dragonfly.mp4" type="video/mp4">
+        </video>
+        <div class="grade"></div>
+      </div>
+      <div class="scene__body">
+        <div class="scene__intro reveal">
+          <p class="scene__index">N&ordm;&nbsp;03 <span>/ 04</span></p>
+          <h3 class="scene__name" id="name-dragonfly">Dragonfly</h3>
+          <p class="scene__line">Four wings, the hind pair a quarter beat ahead of the fore pair. It hovers nose-up, abdomen hanging, like the insect.</p>
+          <dl class="specs">
+            <div><dt>Mass</dt><dd><span data-model="dragonfly" data-field="mass_g">60</span>&nbsp;g</dd></div>
+            <div><dt>Wingspan</dt><dd><span data-model="dragonfly" data-field="wingspan_m">0.364</span>&nbsp;m</dd></div>
+            <div><dt>Flapping, max</dt><dd><span data-model="dragonfly" data-field="f_max_hz">29</span>&nbsp;Hz</dd></div>
+          </dl>
+        </div>
+        <div class="standings reveal" data-standings="dragonfly">
+          <h4 class="standings__title">Standing in the challenges</h4>
+          <ol>
+            <li data-challenge="gust"><span class="st-c">Gust</span><span class="st-r">2nd</span><span class="st-s">10.94 m/s</span></li>
+            <li data-challenge="soaring"><span class="st-c">Soaring</span><span class="st-r">3rd</span><span class="st-s">6.95 m</span></li>
+            <li data-challenge="agility"><span class="st-c">Agility</span><span class="st-r">3rd</span><span class="st-s">20 gates</span></li>
+            <li data-challenge="efficiency"><span class="st-c">Efficiency</span><span class="st-r">3rd</span><span class="st-s">0.82</span></li>
+            <li data-challenge="featherweight"><span class="st-c">Featherweight</span><span class="st-r">3rd</span><span class="st-s">60 g</span></li>
+          </ol>
+        </div>
+        <p class="scene__credit">Pond patrol, a showcase hover route &middot; 2&times; slow motion &middot; rendered in Blender from the simulated flight <button type="button" class="motion-toggle" aria-pressed="false" hidden>Pause footage</button></p>
+      </div>
+    </article>
+
+    <article class="scene scene--right" id="crow" data-model-scene="crow" aria-labelledby="name-crow">
+      <div class="scene__media footage" data-footage data-parallax>
+        <video class="footage__video" muted loop playsinline preload="none"
+               poster="media/crow-poster.jpg" aria-hidden="true" tabindex="-1">
+          <source src="media/crow.mp4" type="video/mp4">
+        </video>
+        <div class="grade"></div>
+      </div>
+      <div class="scene__body">
+        <div class="scene__intro reveal">
+          <p class="scene__index">N&ordm;&nbsp;04 <span>/ 04</span></p>
+          <h3 class="scene__name" id="name-crow">Crow</h3>
+          <p class="scene__line">The reference bird. It beats its wings up and down, twists them for thrust, folds its hands on every upstroke and steers with a fanning tail.</p>
+          <dl class="specs">
+            <div><dt>Mass</dt><dd><span data-model="crow" data-field="mass_g">400</span>&nbsp;g</dd></div>
+            <div><dt>Wingspan</dt><dd><span data-model="crow" data-field="wingspan_m">0.95</span>&nbsp;m</dd></div>
+            <div><dt>Flapping, max</dt><dd><span data-model="crow" data-field="f_max_hz">7</span>&nbsp;Hz</dd></div>
+          </dl>
+        </div>
+        <div class="standings reveal" data-standings="crow">
+          <h4 class="standings__title">Standing in the challenges</h4>
+          <ol>
+            <li data-challenge="gust" class="is-first"><span class="st-c">Gust</span><span class="st-r">1st</span><span class="st-s">11.39 m/s</span></li>
+            <li data-challenge="soaring"><span class="st-c">Soaring</span><span class="st-r">2nd</span><span class="st-s">50.87 m</span></li>
+            <li data-challenge="agility"><span class="st-c">Agility</span><span class="st-r">4th</span><span class="st-s">17 gates</span></li>
+            <li data-challenge="efficiency" class="is-first"><span class="st-c">Efficiency</span><span class="st-r">1st</span><span class="st-s">2.79</span></li>
+            <li data-challenge="featherweight"><span class="st-c">Featherweight</span><span class="st-r">4th</span><span class="st-s">400 g</span></li>
+          </ol>
+        </div>
+        <p class="scene__credit">Agility challenge, banked turn &middot; rendered in Blender from the simulated flight <button type="button" class="motion-toggle" aria-pressed="false" hidden>Pause footage</button></p>
+      </div>
+    </article>
+  </section>
+
+  <!-- ============================== CHALLENGES ============================== -->
+  <section class="trials" id="challenges" aria-labelledby="trials-title">
+    <figure class="trials__band" data-parallax-soft>
+      <img src="media/crow-sequence-1920.jpg"
+           srcset="media/crow-sequence-960.jpg 960w, media/crow-sequence-1920.jpg 1920w"
+           sizes="100vw" width="1920" height="1080" loading="lazy" decoding="async"
+           alt="Stroboscopic sequence: five exposures of the crow crossing a meadow in a banked turn, wings at different points of the stroke.">
+    </figure>
+    <div class="trials__head">
+      <p class="kicker reveal">The challenges</p>
+      <h2 id="trials-title" class="statement statement--small reveal">Five questions, asked of every model, <em>scored by the simulator.</em></h2>
+    </div>
+    <ol class="trials__list">
+      <li class="trial reveal" data-trial="gust">
+        <a href="leaderboard.html#/leaderboard/gust">
+          <span class="trial__no">01</span>
+          <span class="trial__name">Gust</span>
+          <span class="trial__what">
+            <span class="trial__q">Which model resists wind the most?</span>
+            <span class="trial__m">Holding position (or a steady pace) in turbulence that grows stronger every second.</span>
+          </span>
+          <span class="trial__lead"><span class="trial__lead-label">Leader</span> <span class="trial__lead-model">crow</span> <span class="trial__lead-score">11.39 m/s</span></span>
+          <span class="trial__go" aria-hidden="true">&rarr;</span>
+        </a>
+      </li>
+      <li class="trial reveal" data-trial="soaring">
+        <a href="leaderboard.html#/leaderboard/soaring">
+          <span class="trial__no">02</span>
+          <span class="trial__name">Soaring</span>
+          <span class="trial__what">
+            <span class="trial__q">Which model uses wind currents the most?</span>
+            <span class="trial__m">Using a meandering band of rising air with a battery that lasts about one second of full-power flapping.</span>
+          </span>
+          <span class="trial__lead"><span class="trial__lead-label">Leader</span> <span class="trial__lead-model">swift</span> <span class="trial__lead-score">55.58 m</span></span>
+          <span class="trial__go" aria-hidden="true">&rarr;</span>
+        </a>
+      </li>
+      <li class="trial reveal" data-trial="agility">
+        <a href="leaderboard.html#/leaderboard/agility">
+          <span class="trial__no">03</span>
+          <span class="trial__name">Agility</span>
+          <span class="trial__what">
+            <span class="trial__q">Which model is the most agile?</span>
+            <span class="trial__m">Flying a slalom of gates scaled to the model's wingspan.</span>
+          </span>
+          <span class="trial__lead"><span class="trial__lead-label">Leader</span> <span class="trial__lead-model">hummingbird</span> <span class="trial__lead-score">33 gates</span></span>
+          <span class="trial__go" aria-hidden="true">&rarr;</span>
+        </a>
+      </li>
+      <li class="trial reveal" data-trial="efficiency">
+        <a href="leaderboard.html#/leaderboard/efficiency">
+          <span class="trial__no">04</span>
+          <span class="trial__name">Efficiency</span>
+          <span class="trial__what">
+            <span class="trial__q">Which model carries its weight the furthest per joule?</span>
+            <span class="trial__m">Covering distance in still air for as little energy as possible.</span>
+          </span>
+          <span class="trial__lead"><span class="trial__lead-label">Leader</span> <span class="trial__lead-model">crow</span> <span class="trial__lead-score">2.79</span></span>
+          <span class="trial__go" aria-hidden="true">&rarr;</span>
+        </a>
+      </li>
+      <li class="trial reveal" data-trial="featherweight">
+        <a href="leaderboard.html#/leaderboard/featherweight">
+          <span class="trial__no">05</span>
+          <span class="trial__name">Featherweight</span>
+          <span class="trial__what">
+            <span class="trial__q">Which model is the most lightweight?</span>
+            <span class="trial__m">Being light while still flying stably.</span>
+          </span>
+          <span class="trial__lead"><span class="trial__lead-label">Leader</span> <span class="trial__lead-model">hummingbird</span> <span class="trial__lead-score">19 g</span></span>
+          <span class="trial__go" aria-hidden="true">&rarr;</span>
+        </a>
+      </li>
+    </ol>
+    <p class="trials__foot reveal">Every flight behind these scores can be replayed in 3D: <a href="leaderboard.html#/watch">open the replays</a>.</p>
+  </section>
+
+  <!-- ============================== BUILD / FLY ============================== -->
+  <section class="hangar" id="build" aria-labelledby="hangar-title">
+    <h2 id="hangar-title" class="hangar__title reveal">Build one. <em>Fly yours.</em></h2>
+
+    <div class="hangar__grid">
+      <div class="hangar__build">
+        <p class="kicker reveal">Build one</p>
+        <p class="hangar__copy reveal">
+          The crow also exists as a complete mechanical design: CAD, 3D-printable parts,
+          a 28&nbsp;:&nbsp;1 gearbox driving a crank-rocker flap linkage, wiring and a bill of materials,
+          in <code>hardware/crow/</code>. It has <strong>never been built or flown</strong>.
+          It is a first engineering pass, there for anyone who wants to prototype from it.
+        </p>
+        <div class="sheets">
+          <figure class="sheet sheet--a reveal">
+            <img src="media/crow-gearbox-1252.jpg"
+                 srcset="media/crow-gearbox-626.jpg 626w, media/crow-gearbox-1252.jpg 1252w"
+                 sizes="(min-width: 1000px) 34vw, 92vw" width="1252" height="906" loading="lazy" decoding="async"
+                 alt="CAD render of the crow's gearbox and flap linkage with the shell removed: motor, two spur gear stages, crank and connecting rods, with labelled parts.">
+            <figcaption>Gearbox and flap linkage, from the CAD</figcaption>
+          </figure>
+          <figure class="sheet sheet--b reveal">
+            <img src="media/crow-assembly-850.jpg"
+                 srcset="media/crow-assembly-425.jpg 425w, media/crow-assembly-850.jpg 850w"
+                 sizes="(min-width: 1000px) 26vw, 70vw" width="850" height="355" loading="lazy" decoding="async"
+                 alt="Three-quarter view of the full crow hardware assembly from the CAD: a translucent shell, wings level, the feather blades drawn in pale blue.">
+            <figcaption>Full assembly, design only</figcaption>
+          </figure>
+        </div>
+        <p class="reveal"><a class="link-arrow" href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/hardware/crow/DESIGN.md" rel="noopener">Read the crow hardware design <span aria-hidden="true">&nearr;</span></a></p>
+      </div>
+
+      <div class="hangar__fly">
+        <p class="kicker reveal">Fly yours</p>
+        <p class="hangar__copy reveal">You need Python 3.10 or newer and git; no wind tunnel and no workshop.</p>
+        <ol class="steps">
+          <li class="reveal">
+            <span class="steps__no">1</span>
+            <div>
+              <h3>Copy the template</h3>
+              <p>Fork the repository and copy <code>models/_template</code> to <code>models/&lt;your_model&gt;</code>. Describe the aircraft in <code>model.yaml</code> and fly it with a <code>Controller</code> class in <code>controller.py</code>.</p>
+            </div>
+          </li>
+          <li class="reveal">
+            <span class="steps__no">2</span>
+            <div>
+              <h3>Check it and score it</h3>
+              <p><code>ornizoo check models/&lt;your_model&gt;</code> tests the fairness rules and a short smoke flight; <code>ornizoo run models/&lt;your_model&gt; --challenge all --json results/&lt;your_model&gt;.json</code> flies all five challenges.</p>
+            </div>
+          </li>
+          <li class="reveal">
+            <span class="steps__no">3</span>
+            <div>
+              <h3>Open a pull request</h3>
+              <p>CI runs the checks and every challenge on your model and compares the scores with your results file, if you committed one. A maintainer reviews the controller before merging.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="cta-row reveal">
+          <a class="btn btn--primary" href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/CONTRIBUTING.md" rel="noopener">Read the contributing guide <span aria-hidden="true">&nearr;</span></a>
+          <a class="btn btn--ghost" href="https://github.com/SelimSBE/ornithopter-zoo" rel="noopener">Open on GitHub <span aria-hidden="true">&nearr;</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== END TITLE ============================== -->
+  <section class="endcard" aria-label="Closing">
+    <p class="endcard__mark reveal" aria-hidden="true">ornithopter-zoo</p>
+    <p class="endcard__line reveal">A shared, hackable playground for people curious about flapping flight.</p>
+    <div class="cta-row cta-row--center reveal">
+      <a class="btn btn--primary" href="leaderboard.html#/leaderboard">See the leaderboards <span aria-hidden="true">&rarr;</span></a>
+      <a class="btn btn--ghost" href="leaderboard.html#/watch">Watch the replays <span aria-hidden="true">&rarr;</span></a>
     </div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <p id="footer-note">Every number and every frame on this page comes from the simulator (<code>ornizoo site build</code>); nothing is typed by hand.</p>
+<footer class="home-footer">
+  <p>Everything on this page is simulation. The footage is rendered in Blender from flights simulated in MuJoCo;
+    none of these ornithopters has been built. The numbers come from the site data built by <code>ornizoo site build</code><span data-version></span>.</p>
+  <p><a href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/LICENSE" rel="noopener">MIT licence</a> &middot;
+    <a href="https://github.com/SelimSBE/ornithopter-zoo" rel="noopener">Source on GitHub</a> &middot;
+    <a href="leaderboard.html#/leaderboard">Leaderboards</a></p>
 </footer>
-<noscript><p class="banner">This page needs JavaScript. The leaderboards are also in <a href="https://github.com/SelimSBE/ornithopter-zoo/blob/main/leaderboards/README.md">leaderboards/README.md</a>.</p></noscript>
+
 </body>
 </html>

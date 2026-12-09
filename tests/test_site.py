@@ -1,6 +1,8 @@
-"""Static web site data (``ornizoo site build``, ornizoo/website.py)."""
+"""Static web site: the data (``ornizoo site build``, ornizoo/website.py) and the pages."""
 
 import json
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
@@ -254,3 +256,140 @@ def test_committed_site_matches_results():
         for model, files in by_model.items():
             for f in files:
                 assert (COMMITTED.parent / f["file"]).is_file(), f["file"]
+
+
+# --- the static pages: home page (index.html) and leaderboard app (leaderboard.html) ---
+
+SITE = ROOT / "site"
+PAGES = ["index.html", "leaderboard.html"]
+URL_ATTRS = {"src", "href", "poster"}
+
+
+class _Refs(HTMLParser):
+    """Every URL an HTML page references, plus the elements carrying data-* hooks."""
+
+    def __init__(self):
+        super().__init__()
+        self.urls, self.elements = [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.elements.append((tag, a))
+        for k, v in a.items():
+            if k in URL_ATTRS and v:
+                self.urls.append(v)
+            elif k == "srcset" and v:
+                self.urls += [part.split()[0] for part in v.split(",") if part.strip()]
+
+
+def _parse(page):
+    p = _Refs()
+    p.feed((SITE / page).read_text(encoding="utf-8"))
+    return p
+
+
+def _local(url):
+    return not re.match(r"^([a-z][a-z0-9+.-]*:|//|#)", url, re.I)
+
+
+def test_site_pages_exist():
+    for f in PAGES + ["css/style.css", "css/nav.css", "css/home.css",
+                      "js/app.js", "js/viewer.js", "js/data.js", "js/home.js"]:
+        assert (SITE / f).is_file(), f
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_local_references_resolve(page):
+    """Every local src / href / poster / srcset resolves, and is relative (the
+    site is published under a sub-path on GitHub Pages)."""
+    urls = [u for u in _parse(page).urls if _local(u)]
+    assert urls
+    for url in urls:
+        assert not url.startswith("/"), f"{page}: absolute URL {url}"
+        path = url.split("#")[0].split("?")[0]
+        assert (SITE / path).is_file(), f"{page}: {url} does not resolve"
+
+
+def _nav(page):
+    html = (SITE / page).read_text(encoding="utf-8")
+    m = re.search(r'<nav class="site-nav__links".*?</nav>', html, re.S)
+    assert m, page
+    return re.sub(r'\s+aria-current="page"', "", m.group(0))
+
+
+def test_pages_share_the_navigation():
+    assert _nav("index.html") == _nav("leaderboard.html")
+    home = [u for u in _parse("index.html").urls]
+    assert any(u.startswith("leaderboard.html") for u in home)
+    assert "index.html" in _parse("leaderboard.html").urls
+    assert "https://github.com/SelimSBE/ornithopter-zoo" in home
+
+
+def test_homepage_links_every_challenge():
+    """Each challenge row deep-links into the leaderboard app (#/leaderboard/<name>)."""
+    urls = _parse("index.html").urls
+    for name in CHALLENGES:
+        assert f"leaderboard.html#/leaderboard/{name}" in urls, name
+
+
+def test_homepage_media_and_text_without_js():
+    """Videos are muted, inline and looped, with a poster; images have alt text."""
+    els = _parse("index.html").elements
+    videos = [a for t, a in els if t == "video"]
+    assert len(videos) == 5
+    for a in videos:
+        assert {"muted", "loop", "playsinline"} <= set(a) and a.get("poster")
+        assert "autoplay" not in a          # home.js plays a clip only when it is on screen
+    for t, a in els:
+        if t == "img":
+            assert a.get("alt", "").strip(), a.get("src")
+
+
+def _text(html_fragment):
+    return re.sub(r"<[^>]+>", "", html_fragment).replace("&nbsp;", " ").strip()
+
+
+@pytest.mark.skipif(not COMMITTED.is_file(), reason="site/data not built")
+def test_homepage_numbers_match_site_data():
+    """The numbers written into index.html (shown without JavaScript, refreshed
+    by home.js) are the ones in site/data/index.json."""
+    index = json.loads(COMMITTED.read_text(encoding="utf-8"))
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    fields = re.findall(r'data-model="(\w+)" data-field="(\w+)">([^<]*)<', html)
+    assert len(fields) >= 14
+    for model, field, shown in fields:
+        assert float(shown) == pytest.approx(index["models"][model][field]), (model, field)
+    ordinal = {1: "1st", 2: "2nd", 3: "3rd"}
+    for model in index["models"]:
+        box = re.search(rf'data-standings="{model}">(.*?)</ol>', html, re.S)
+        assert box, model
+        for name, rank, score in re.findall(
+                r'data-challenge="(\w+)".*?class="st-r">([^<]*)<.*?class="st-s">([^<]*)<', box.group(1), re.S):
+            row = next(r for r in index["leaderboard"][name] if r["model"] == model)
+            assert rank == ordinal.get(row["rank"], f"{row['rank']}th"), (model, name)
+            assert score.split()[0] == row["score_text"], (model, name)
+    for name in CHALLENGES:
+        row = re.search(rf'data-trial="{name}">(.*?)</li>', html, re.S).group(1)
+        lead = next(r for r in index["leaderboard"][name] if r["rank"] == 1)
+        assert _text(re.search(r'trial__lead-model">(.*?)</span>', row).group(1)) == lead["model"]
+        assert _text(re.search(r'trial__lead-score">(.*?)</span>', row).group(1)).split()[0] == lead["score_text"]
+        assert _text(re.search(r'trial__m">(.*?)</span>', row).group(1)) == index["challenges"][name]["measures"]
+
+
+def test_media_budget():
+    media = SITE / "media"
+    files = [f for f in media.iterdir() if f.is_file()]
+    total = sum(f.stat().st_size for f in files)
+    assert total < 12 * 2**20, f"site/media is {total / 2**20:.1f} MB"
+    for f in files:
+        assert f.suffix in {".mp4", ".jpg", ".webp"}, f.name
+        limit = 2 * 2**20 if f.suffix == ".mp4" else 400 * 2**10
+        assert f.stat().st_size < limit, f.name
+    # nothing unused is shipped
+    used = {u.split("/")[-1] for u in _parse("index.html").urls if u.startswith("media/")}
+    assert {f.name for f in files} == used
+
+
+def test_no_email_addresses_in_site():
+    for f in list(SITE.glob("*.html")) + list(SITE.glob("js/*.js")) + list(SITE.glob("css/*.css")):
+        assert not re.search(r"[\w.+-]+@[A-Za-z][\w-]*\.[A-Za-z]{2,}", f.read_text(encoding="utf-8")), f.name

@@ -80,19 +80,7 @@ code, .num, .time { font-family: var(--mono); font-size: 0.92em; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 6px 10px; z-index: 10; }
 .skip:focus { left: 8px; top: 8px; }
 
-/* header */
-.site-header {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px;
-  padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.logo { width: 28px; height: 28px; fill: var(--accent); }
-.title { font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; letter-spacing: 0.01em; }
-.tagline { color: var(--muted); font-size: 0.9rem; }
-.main-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.main-nav a { color: var(--muted); text-decoration: none; padding: 4px 2px; border-bottom: 2px solid transparent; }
-.main-nav a:hover { color: var(--text); }
-.main-nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+/* header: the shared top navigation is in nav.css */
 
 .banner { margin: 12px 20px 0; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
 .banner.warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
@@ -187,8 +175,6 @@ select { font: inherit; color: var(--text); background: var(--surface); border: 
 }
 @media (max-width: 600px) {
   main { padding: 10px 10px 20px; }
-  .site-header { padding: 8px 10px; }
-  .tagline { display: none; }
   .stage { aspect-ratio: 4 / 5; min-height: 260px; }
   .hud { font-size: 11px; padding: 4px 7px; }
   .hud-left { min-width: 0; max-width: 54%; }

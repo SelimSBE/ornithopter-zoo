@@ -35,6 +35,9 @@ yourself (Blender 4.2 or newer, CC0 scenery from Poly Haven):
 [![The web page replaying the swift's agility slalom, with live telemetry and the running score](docs/media/website.png)](https://selimsbe.github.io/ornithopter-zoo/)
 
 **[selimsbe.github.io/ornithopter-zoo](https://selimsbe.github.io/ornithopter-zoo/)**
+opens on a home page with the rendered clips of the four models, their
+numbers and standings, the five challenges and how to contribute. Its
+**[leaderboard page](https://selimsbe.github.io/ornithopter-zoo/leaderboard.html)**
 shows the leaderboard of every challenge and replays every scored flight in
 3D in your browser: the engine's own model geometry and wing motion, slow
 motion down to 0.1x, chase, orbit and side cameras, the challenge's gates,

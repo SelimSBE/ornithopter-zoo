@@ -1,15 +1,46 @@
 # The web site
 
-`site/` is a static web page: the leaderboard of every challenge, and a 3D
-replay of every scored flight (every model on every challenge, gust in each of
-its three seeds). It is plain HTML, CSS and JavaScript modules, with no build
-tooling. The only external dependency is [three.js](https://threejs.org/),
-loaded from a public CDN at the version pinned in the import map of
-`site/index.html`.
+`site/` is a static web site of two pages that share one top navigation:
+
+- `site/index.html`, the **home page**: the rendered flight clips of the four
+  models, their key numbers and their standing in every challenge, the five
+  challenges with their current leaders, the crow hardware design and how to
+  contribute a model.
+- `site/leaderboard.html`, the **leaderboard and replay app**: the leaderboard
+  of every challenge, and a 3D replay of every scored flight (every model on
+  every challenge, gust in each of its three seeds).
+
+It is plain HTML, CSS and JavaScript modules, with no build tooling. The only
+external dependency of the app is [three.js](https://threejs.org/), loaded
+from a public CDN at the version pinned in the import map of
+`site/leaderboard.html`. The home page optionally loads two web fonts
+(Instrument Serif, IBM Plex Mono) from Google Fonts; without them it falls back
+to system serif and monospace fonts.
 
 ![The replay view: the swift in the agility slalom](media/website.png)
 
-## What is on the page
+## The home page
+
+All its text and numbers are written into `index.html`, so it reads the same
+without JavaScript. `site/js/home.js` then refreshes every number (masses,
+spans, flapping frequencies, ranks, scores, leaders) from `data/index.json`,
+the file the leaderboard app reads, and adds the motion: reveals on scroll,
+a slight parallax, and clips that play only while they are on screen. With
+`prefers-reduced-motion` nothing moves and the clips show their first frame;
+every clip's credit line also has a *Pause footage* button.
+`tests/test_site.py` checks that the numbers written into the page equal the
+committed site data, so update both when the scores change (rebuild the data,
+then edit `index.html`, or the test tells you which number differs).
+
+Its media are in `site/media/` (about 5 MB): the four Blender clips of
+`docs/media/render/` (H.264, 540p or 720p, moved to "fast start" so they can
+play while loading; the swift clip is cut to the frames where the swift is in
+shot), their first frames as posters, and JPEG copies of the studio group shot,
+the crow's stroboscopic sequence and two crow hardware drawings. The test
+suite keeps `site/media/` under 12 MB, each clip under 2 MB, and fails on a
+file the page does not use.
+
+## What is on the leaderboard page
 
 - **Leaderboards**: one table per challenge with rank, mass, score, the key
   metrics from the results details, the outcome (completed, crashed, not
@@ -23,9 +54,10 @@ loaded from a public CDN at the version pinned in the import map of
   scene: gates (agility), pace target, fail radius and wind (gust,
   featherweight), the updraft ribbon (soaring), the altitude window
   (efficiency). Another model can be shown as a translucent ghost.
-- **Deep links**: `#/leaderboard/<challenge>` and
-  `#/watch/<challenge>/<model>[/s<seed>][?vs=<ghost model>]`, for example
-  `#/watch/gust/crow/s3`.
+- **Deep links**: `leaderboard.html#/leaderboard/<challenge>` and
+  `leaderboard.html#/watch/<challenge>/<model>[/s<seed>][?vs=<ghost model>]`,
+  for example `leaderboard.html#/watch/gust/crow/s3`. The home page links each
+  challenge to its leaderboard this way.
 
 ## Build the data
 
@@ -65,7 +97,7 @@ ornizoo site serve            # http://127.0.0.1:8000/
 
 or `python -m http.server` from inside `site/`. On some Windows machines the
 registry maps `.js` to `text/plain`, and browsers then refuse the JavaScript
-modules; `ornizoo site serve` sets the right types. Opening `index.html`
+modules; `ornizoo site serve` sets the right types. Opening the pages
 directly as a file does not work: browsers do not let a `file://` page fetch
 its data.
 
@@ -92,5 +124,9 @@ All paths in the page are relative, so it works at
 ## Changing the page
 
 `site/js/app.js` holds the routing, the tables and the HUD; `site/js/viewer.js`
-the three.js scene; `site/js/data.js` the file loading. To move to another
-three.js version, change the two URLs of the import map in `site/index.html`.
+the three.js scene; `site/js/data.js` the file loading (shared with the home
+page's `site/js/home.js`). Styles: `site/css/nav.css` (the shared top
+navigation), `site/css/style.css` (the app), `site/css/home.css` (the home
+page). To move to another three.js version, change the two URLs of the import
+map in `site/leaderboard.html`. Keep every URL relative: the site is published
+under a sub-path.
