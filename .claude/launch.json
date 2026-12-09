@@ -4,7 +4,7 @@
     {
       "name": "ornizoo-site",
       "runtimeExecutable": ".venv/Scripts/python",
-      "runtimeArgs": ["-m", "ornizoo", "site", "serve", "--port", "8000"],
+      "runtimeArgs": ["-m", "ornizoo.website", "serve", "--port", "8000"],
       "port": 8000
     }
   ]
