@@ -56,3 +56,5 @@ packages = ["ornizoo", "ornizoo.challenges"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# hardware/ is not an installed package; tests import it from the checkout.
+pythonpath = ["."]

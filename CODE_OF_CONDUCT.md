@@ -11,10 +11,8 @@ makes the project unwelcoming.
 
 ## Reporting
 
-If you experience or witness unacceptable behaviour, contact the maintainers
-privately at:
-
-**TODO (maintainers): add a contact address here before the repository goes public.**
+If you experience or witness unacceptable behaviour, contact the maintainer
+privately through their GitHub profile: <https://github.com/SelimSBE>.
 
 Reports are handled confidentially. The enforcement guidelines are those of
 the Contributor Covenant 2.1 linked above.
