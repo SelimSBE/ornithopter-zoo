@@ -9,4 +9,4 @@ _Which model carries its weight the furthest per joule?_ Score in mgd/E, higher 
 | 1 | crow | ornithopter-zoo contributors | 2.79 | 570 m at 9.5 m/s, 804 J (33 W/kg), altitude -0.0 m |
 | 2 | swift | ornithopter-zoo contributors | 2.16 | 509 m at 8.5 m/s, 104 J (38 W/kg), altitude -0.0 m |
 | 3 | dragonfly | ornithopter-zoo contributors | 0.82 | 335 m at 5.6 m/s, 240 J (67 W/kg), altitude -0.0 m |
-| 4 | hummingbird | ornithopter-zoo contributors | 0.69 | 297 m at 4.9 m/s, 81 J (71 W/kg), altitude -0.0 m |
+| 4 | hummingbird | ornithopter-zoo contributors | 0.69 | 297 m at 4.9 m/s, 81 J (71 W/kg), altitude +0.0 m |
