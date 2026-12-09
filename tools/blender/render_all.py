@@ -65,9 +65,12 @@ SHOTS = {
         # wings, the fingers and the tail fan read against the hills
         still=dict(flight="agility", scene="meadow", start=0.5, seconds=5.0, time=1.875,
                    exact=True, camera="azimuth=70,elevation=-6,distance=2.4,look_sigma=0.05"),
-        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.08, exact=True),
+        # level mid-downstroke seen from behind and above: the span across
+        # the frame, the whole planform, sharp (no motion blur)
+        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.0875, exact=True,
+                    camera="azimuth=160,elevation=40,distance=3.7,orbit=0,look_sigma=0.05", shutter=0),
         # through a banked turn: upstroke tuck and spread downstroke both show
-        sequence=dict(flight="agility", scene="meadow", start=1.45, seconds=1.2, n=8)),
+        sequence=dict(flight="agility", scene="meadow", start=1.62, seconds=0.48, n=5)),
     "swift": dict(
         flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
         clip=dict(flight="agility", scene="hills", start=0.5, seconds=4.0, slowmo=1.0,
@@ -75,21 +78,22 @@ SHOTS = {
         # mid-downstroke in the slalom, banked towards the camera, tail fanned 1.8
         still=dict(flight="agility", scene="hills", start=0.5, seconds=5.0, time=1.465,
                    exact=True, camera="azimuth=70,elevation=-6,distance=1.5,look_sigma=0.05"),
-        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.4),
-        sequence=dict(flight="agility", scene="hills", start=1.15, seconds=1.0, n=8)),
+        studio=dict(flight="free", start=1.0, seconds=2.5, time=2.4,
+                    camera="azimuth=160,elevation=40,distance=2.1,orbit=0,look_sigma=0.05", shutter=0),
+        sequence=dict(flight="agility", scene="hills", start=1.30, seconds=0.384, n=5)),
 }
 
 #: Studio group shot: the crow (main, posed at ``time``) and the others
 #: frozen at a wings-spread instant of their own flights, placed in the
 #: crow's heading frame (fwd, left, up in metres; yaw in degrees). The small
-#: models are scaled up (last number) so they read next to the crow: the
+#: models are scaled up (6th number; then roll and an extra key-light gain) so they read next to the crow: the
 #: group shot is NOT to scale (say so wherever it is shown).
 GROUP = dict(
     main=("crow", "agility"), start=0.5, seconds=5.0, time=1.875,
-    camera="azimuth=60,elevation=12,distance=4.0,fstop=16,orbit=0,look_z=-0.1,look_sigma=0.05",
+    camera="azimuth=60,elevation=12,distance=4.0,fstop=32,orbit=0,look_z=-0.1,look_sigma=0.05",
     extras=[("swift", "agility", 1.465, 0.49, -0.05, 0.12, 0, 1.5),
-            ("dragonfly", "tour", 2.37, -0.265, 0.44, 0.0, 10, 1.8),
-            ("hummingbird", "tour", 2.21, 0.23, 0.50, -0.25, 25, 2.6)])
+            ("dragonfly", "tour", 2.37, -0.40, 0.75, 0.05, 10, 1.8, 0, 1.5),
+            ("hummingbird", "tour", 2.21, 0.45, 0.45, -0.22, 25, 2.6)])
 MEDIA = REPO / "docs" / "media" / "render"
 GIF_MAX = 6_000_000
 
@@ -237,7 +241,8 @@ def main(argv=None) -> int:
                     run(job(s, scene, "--out", d / key, "--still", "1920x1080",
                             "--still-time", s["time"],
                             *(["--exact-time"] if s.get("exact") else []),
-                            *(["--camera", s["camera"]] if s.get("camera") else [])), log)
+                            *(["--camera", s["camera"]] if s.get("camera") else []),
+                            *(["--shutter", s["shutter"]] if "shutter" in s else [])), log)
                 if shot.get("sequence") and "sequence" in kinds:
                     q = shot["sequence"]
                     run(job(q, q["scene"], "--sequence", q["n"], "--res", "1920x1080",

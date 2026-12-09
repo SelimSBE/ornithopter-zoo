@@ -86,10 +86,11 @@ blender -b --factory-startup -P tools/blender/render_flight.py -- \
 # hero still (Cycles, 1920x1080):
 blender -b --factory-startup -P tools/blender/render_flight.py -- \
     --flight flight.npz --scene meadow --out out/crow_still --still 1920x1080 --still-time 2.5
-# stroboscopic sequence still (8 instants of the manoeuvre in one frame):
+# stroboscopic sequence still (5 instants of the manoeuvre in one frame,
+# side-on, framed to the path; a short window keeps the birds large):
 blender -b --factory-startup -P tools/blender/render_flight.py -- \
-    --flight flight.npz --scene meadow --out out/crow_seq --start 1 --seconds 2.6 \
-    --sequence 8 --res 1920x1080
+    --flight flight.npz --scene meadow --out out/crow_seq --start 1.62 --seconds 0.48 \
+    --sequence 5 --res 1920x1080
 ```
 
 Scenes:
@@ -102,7 +103,9 @@ Scenes:
   camera: key, a strong rim behind the model (the backlit glow of the
   blades), a kicker and a soft fill. Cycles light linking restricts them to
   the models, so the floor stays dark; a soft top light makes a pool on the
-  floor.
+  floor. The single-model studio stills are seen from behind and above at a
+  level wings-spread instant, without motion blur, so the whole planform
+  reads.
 
 The default scene follows the model's visual style. Stills are sharp on the
 body: the camera is frozen and only the wings keep a hint of motion blur
@@ -111,7 +114,7 @@ body: the camera is frozen and only the wings keep a hint of motion blur
 * `--engine eevee|cycles`, `--samples`, `--res`, `--slowmo`, `--frames a:b`
 * `--camera azimuth=..,elevation=..,distance=..,fstop=..,look_z=..` (camera overrides)
 * `--still-time T --exact-time` (exact instant instead of the nearest wings-spread one)
-* `--extra FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll]]` (pose another model in a still; used for the group shot)
+* `--extra FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll[:key_gain]]]` (pose another model in a still; used for the group shot; `key_gain` adds a key light on that model only, for a darker model)
 * `--shutter S` (shutter in frames; 0 turns motion blur off)
 * `--seed`, `--density`, `--save-blend`
 * `--inspect-assets` (list the objects, LODs and sizes of the cached assets)
@@ -186,6 +189,19 @@ many hours; run it overnight, or use `--kinds still,studio` first.
   and far trees the coarsest LOD. Props stay clear of the flight path and of
   the camera's line of sight. Every prop is placed on the terrain and slightly
   sunk into it, so nothing floats.
+
+## Known limitations
+
+* The models are the engine's visual model, as is: simple shapes, a few
+  details (such as the hummingbird's joint rod and beads) that read as
+  mechanical in close-up.
+* Fast insect wings: at the dragonfly's wingbeat a hind wing can show as a
+  faint ghost in the clip's motion blur.
+* The meadow and hills scenes are slow on a CPU because of the alpha-masked
+  tree leaves.
+* The ground is procedural: on the nearest metres it looks smooth next to the
+  scanned plants. A photoscanned ground texture would help.
+* The group shot is staged and not to scale.
 
 ## Asset credits and licences
 

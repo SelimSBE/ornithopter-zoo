@@ -84,9 +84,10 @@ def parse_args():
                     help="camera overrides, e.g. azimuth=70,distance=4.2,fstop=8 (metres/deg)")
     ap.add_argument("--extra", action="append", default=[],
                     help="still only: pose another flight beside the main one, "
-                         "FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll]] (flight time s; offsets "
+                         "FLIGHT.npz:t:fwd:left:up:yaw[:scale[:roll[:key_gain]]] (flight time s; offsets "
                          "in metres in the main model's heading frame; yaw deg relative to its "
-                         "heading; scale != 1 and roll (extra bank, deg) are staging cheats)")
+                         "heading; scale != 1 and roll (extra bank, deg) are staging cheats; key_gain "
+                         "adds a key light on that model only, in units of the studio key)")
     ap.add_argument("--seed", type=int, default=7, help="scenery seed")
     ap.add_argument("--density", type=float, default=1.0, help="scatter density factor")
     ap.add_argument("--save-blend", action="store_true", help="also save scene.blend")
@@ -1909,7 +1910,7 @@ def pose_extra(spec_str, fl, t_main, offset, coll, exact=False):
     fields = spec_str.split(":")
     nums = []
     # Numbers from the end (a Windows path has a drive colon of its own).
-    while fields and len(nums) < 7:
+    while fields and len(nums) < 8:
         try:
             nums.insert(0, float(fields[-1]))
         except ValueError:
@@ -1919,6 +1920,7 @@ def pose_extra(spec_str, fl, t_main, offset, coll, exact=False):
     t, fwd, left, up, yaw = nums[:5]
     scale = nums[5] if len(nums) >= 6 else 1.0
     roll = nums[6] if len(nums) >= 7 else 0.0
+    gain = nums[7] if len(nums) >= 8 else 0.0
     ex = Flight(path)
     if not exact:
         t = spread_pose_time(ex, t, 0.0, float(ex.time[-1]), 1.0 / ex.fps)
@@ -1943,7 +1945,21 @@ def pose_extra(spec_str, fl, t_main, offset, coll, exact=False):
         obj.location = Vector(target) + rz @ rel
         obj.scale = (scale, scale, scale)
         obj.rotation_quaternion = rz @ Quaternion(ex.a["part_quat"][i, b].astype(float))
-    print(f"extra {ex.meta['model']} at t={t:.2f}s, pos {np.round(target, 3)}")
+    key = bpy.data.objects.get("studio_key")
+    if gain > 0 and key is not None:
+        # Optional extra key light (studio): a copy of the key, linked to
+        # this model only, at ``gain`` times its power (a darker model).
+        lift = bpy.data.collections.new(f"lift_{ex.meta['model']}")
+        for obj in parts:
+            lift.objects.link(obj)
+        lamp = key.copy()
+        lamp.data = key.data.copy()
+        lamp.data.energy *= gain
+        lamp.name = f"studio_key_{ex.meta['model']}"
+        for c in key.users_collection:
+            c.objects.link(lamp)
+        lamp.light_linking.receiver_collection = lift
+    print(f"extra {ex.meta['model']} at t={t:.2f}s, pos {np.round(target, 3)}, key gain {gain}")
     return parts
 
 
@@ -1983,18 +1999,22 @@ def render_sequence(fl, parts, offset, start, length, n, out, cam_obj):
     for obj in parts:
         obj.hide_render = True
     pts = np.array(pts)
-    centre = pts.mean(0)
-    extent = np.linalg.norm(pts.max(0) - pts.min(0)) + 2 * fl.span
-    # Side-on view of the manoeuvre, slightly below, wide enough for all of it.
+    # Side-on view of the manoeuvre, slightly below. The frame is fitted to
+    # the path as seen from the side (along-path width and height, plus a
+    # wingspan of margin), so the birds are as large as the path allows.
     path_dir = pts[-1] - pts[0]
     path_dir[2] = 0
     path_dir /= max(np.linalg.norm(path_dir), 1e-9)
     side = np.array([-path_dir[1], path_dir[0], 0.0])
+    along = pts @ path_dir
+    centre = pts.mean(0) + path_dir * (0.5 * (along.max() + along.min()) - along.mean())
+    aspect = sc.render.resolution_x / sc.render.resolution_y
+    width = max(np.ptp(along) + 1.6 * fl.span, (np.ptp(pts[:, 2]) + 1.6 * fl.span) * aspect)
     cam = cam_obj
     cam.animation_data_clear()
     cam.constraints.clear()
     lens = 50.0
-    dist = extent * lens / 36.0 * 1.05
+    dist = width * lens / 36.0
     cam.data.lens = lens
     cam.data.dof.focus_object = None
     cam.data.dof.focus_distance = dist

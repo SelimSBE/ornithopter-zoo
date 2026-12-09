@@ -8,6 +8,22 @@ compare designs and control ideas fairly. The aim is a shared, hackable
 playground for people curious about flapping flight. You do not need a wind
 tunnel or a workshop, only Python.
 
+### Realistic renders (Blender)
+
+![The four starter models in a studio: crow (centre), swift (upper left), dragonfly (right) and hummingbird (lower left), each posed at an instant of its own simulated flight](docs/media/render/studio_group.png)
+
+*Rendered in Blender (Cycles) from real simulated flights. Group shot, **not
+to scale**: the smaller models are enlarged to stand beside the crow.*
+
+| ![crow over a meadow](docs/media/render/crow.png) <br> **crow**, banked turn of the agility challenge | ![swift over the hills](docs/media/render/swift.png) <br> **swift**, slalom of the agility challenge |
+|---|---|
+| ![hummingbird in a garden](docs/media/render/hummingbird.png) <br> **hummingbird**, garden tour | ![dragonfly over a pond](docs/media/render/dragonfly.png) <br> **dragonfly**, pond patrol |
+
+Stroboscopic sequences: [crow banked turn](docs/media/render/crow_sequence.png),
+[swift slalom](docs/media/render/swift_sequence.png). How to render them
+yourself (Blender 4.2 or newer, CC0 scenery from Poly Haven):
+[docs/rendering.md](docs/rendering.md).
+
 ![The four starter models flying in the showcase scenes: hummingbird (garden tour), dragonfly (pond patrol), crow (soaring challenge) and swift (agility challenge)](docs/media/showcase/hero.gif)
 
 *Real simulated flights replayed in illustrated scenes. A full-resolution
