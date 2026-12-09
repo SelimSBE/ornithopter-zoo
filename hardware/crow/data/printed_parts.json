@@ -1,0 +1,962 @@
+{
+ "gearbox_rear_plate": {
+  "material": "PETG",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 25,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Flat on the bed. Bearing seats are sized for a light press fit; ream to size if tight.",
+  "volume_mm3": 8433.9,
+  "area_mm2": 7488.7,
+  "mass_g_each": 9.1,
+  "mass_g_total": 9.1,
+  "print_h_each_est": 0.95,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   8.0,
+   -28.0,
+   -36.5,
+   15.0,
+   34.0,
+   44.5
+  ],
+  "cg_assembly_mm": [
+   9.6,
+   -0.4,
+   -1.0
+  ],
+  "print_dims_mm": [
+   81.0,
+   62.0,
+   7.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 4716,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "gearbox_front_plate": {
+  "material": "PETG",
+  "layer": 0.2,
+  "walls": 3,
+  "infill": 35,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Highest-loaded printed frame part (conrod and hinge loads). Print flat, 3 walls, 35 % gyroid; PA-CF if available.",
+  "volume_mm3": 14559.7,
+  "area_mm2": 12263.5,
+  "mass_g_each": 18.49,
+  "mass_g_total": 18.49,
+  "print_h_each_est": 1.77,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   15.0,
+   -47.0,
+   -36.5,
+   29.0,
+   47.0,
+   44.5
+  ],
+  "cg_assembly_mm": [
+   22.8,
+   0.2,
+   4.6
+  ],
+  "print_dims_mm": [
+   81.0,
+   94.0,
+   14.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 7284,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "gear_stage1": {
+  "material": "PA (nylon) or PETG",
+  "layer": 0.12,
+  "walls": 4,
+  "infill": 100,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print teeth-up at 0.12 mm layers, 100 % infill; the D-bore takes the intermediate shaft's flat, M3 grub screw through the hub.",
+  "volume_mm3": 4470.8,
+  "area_mm2": 6297.0,
+  "mass_g_each": 5.68,
+  "mass_g_total": 5.68,
+  "print_h_each_est": 0.65,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   12.0,
+   -14.9,
+   -29.5,
+   20.0,
+   34.1,
+   19.5
+  ],
+  "cg_assembly_mm": [
+   16.0,
+   9.6,
+   -5.0
+  ],
+  "print_dims_mm": [
+   49.0,
+   49.0,
+   8.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 6688,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "gear_output": {
+  "material": "POM (bought) or PA/PETG (printed)",
+  "layer": 0.12,
+  "walls": 4,
+  "infill": 100,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "One left, one right (mirror). Printed gears are for bench testing; fly with POM or PA-CF (DESIGN.md 13.3).",
+  "volume_mm3": 10887.5,
+  "area_mm2": 8588.5,
+  "mass_g_each": 13.83,
+  "mass_g_total": 27.65,
+  "print_h_each_est": 1.36,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   25.0,
+   -1.0,
+   -51.5,
+   39.5,
+   43.0,
+   -7.5
+  ],
+  "cg_assembly_mm": [
+   32.1,
+   21.2,
+   -29.4
+  ],
+  "print_dims_mm": [
+   44.0,
+   43.9,
+   14.5
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 4508,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "conrod": {
+  "material": "PETG",
+  "layer": 0.16,
+  "walls": 4,
+  "infill": 100,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Print flat. Press the 683ZZ bearings in from both sides of the eyes.",
+  "volume_mm3": 2426.2,
+  "area_mm2": 1892.7,
+  "mass_g_each": 3.08,
+  "mass_g_total": 6.16,
+  "print_h_each_est": 0.42,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   40.0,
+   9.3,
+   -32.7,
+   45.0,
+   41.2,
+   22.4
+  ],
+  "cg_assembly_mm": [
+   42.5,
+   25.2,
+   -5.1
+  ],
+  "print_dims_mm": [
+   55.1,
+   32.0,
+   5.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 612,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "yoke": {
+  "material": "PETG",
+  "layer": 0.16,
+  "walls": 3,
+  "infill": 30,
+  "supports": "tree supports under the servo cradle",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Mirrored pair. Strongest orientation: lever plate flat on the bed (layers parallel to the lever).",
+  "volume_mm3": 14040.7,
+  "area_mm2": 10179.8,
+  "mass_g_each": 17.57,
+  "mass_g_total": 35.13,
+  "print_h_each_est": 1.69,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   34.0,
+   7.3,
+   0.2,
+   96.0,
+   66.3,
+   28.5
+  ],
+  "cg_assembly_mm": [
+   59.7,
+   39.0,
+   18.4
+  ],
+  "print_dims_mm": [
+   28.2,
+   58.9,
+   62.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 4596,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "spar_horn": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 4,
+  "infill": 100,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": false,
+  "notes": "Same part both sides. Print standing (horn up).",
+  "volume_mm3": 1367.2,
+  "area_mm2": 1229.0,
+  "mass_g_each": 1.74,
+  "mass_g_total": 3.47,
+  "print_h_each_est": 0.3,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   66.7,
+   49.7,
+   -1.0,
+   80.1,
+   59.8,
+   26.5
+  ],
+  "cg_assembly_mm": [
+   73.4,
+   54.7,
+   14.0
+  ],
+  "print_dims_mm": [
+   13.4,
+   27.5,
+   10.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1460,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "shoulder_front_frame": {
+  "material": "PETG",
+  "layer": 0.2,
+  "walls": 3,
+  "infill": 30,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print flat (outline on the bed).",
+  "volume_mm3": 9196.6,
+  "area_mm2": 7315.1,
+  "mass_g_each": 11.68,
+  "mass_g_total": 11.68,
+  "print_h_each_est": 1.17,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   93.0,
+   -47.0,
+   -10.0,
+   101.5,
+   47.0,
+   44.5
+  ],
+  "cg_assembly_mm": [
+   97.7,
+   -1.2,
+   17.1
+  ],
+  "print_dims_mm": [
+   54.5,
+   94.0,
+   8.5
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 4956,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "wrist_arm": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 4,
+  "infill": 80,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Mirrored pair. Print with the pivot axis vertical (as drawn).",
+  "volume_mm3": 2538.8,
+  "area_mm2": 2575.2,
+  "mass_g_each": 3.22,
+  "mass_g_total": 6.45,
+  "print_h_each_est": 0.43,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   52.1,
+   213.5,
+   13.5,
+   73.1,
+   242.8,
+   26.5
+  ],
+  "cg_assembly_mm": [
+   65.3,
+   228.9,
+   20.0
+  ],
+  "print_dims_mm": [
+   21.0,
+   29.2,
+   13.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1396,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "wrist_hand": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 4,
+  "infill": 80,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Mirrored pair. Print flat (tongue on the bed).",
+  "volume_mm3": 3196.8,
+  "area_mm2": 2354.6,
+  "mass_g_each": 4.06,
+  "mass_g_total": 8.12,
+  "print_h_each_est": 0.51,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   32.0,
+   229.3,
+   15.5,
+   72.6,
+   259.9,
+   24.5
+  ],
+  "cg_assembly_mm": [
+   56.0,
+   239.3,
+   20.0
+  ],
+  "print_dims_mm": [
+   40.6,
+   30.7,
+   9.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1302,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "blade_clip_arm": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 3,
+  "infill": 100,
+  "supports": "none",
+  "qty": 8,
+  "mirrored": false,
+  "notes": "8 per crow (4 per wing, same part both sides). Print 10 at once (1 spare).",
+  "volume_mm3": 489.4,
+  "area_mm2": 871.3,
+  "mass_g_each": 0.62,
+  "mass_g_total": 4.97,
+  "print_h_each_est": 0.2,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   50.7,
+   68.8,
+   14.4,
+   78.4,
+   75.2,
+   25.6
+  ],
+  "cg_assembly_mm": [
+   67.2,
+   72.0,
+   20.2
+  ],
+  "print_dims_mm": [
+   27.7,
+   6.5,
+   11.2
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1084,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "blade_clip_hand": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 3,
+  "infill": 100,
+  "supports": "none",
+  "qty": 8,
+  "mirrored": false,
+  "notes": "8 per crow (4 per wing, same part both sides). Print 10 at once (1 spare).",
+  "volume_mm3": 433.5,
+  "area_mm2": 785.7,
+  "mass_g_each": 0.55,
+  "mass_g_total": 4.4,
+  "print_h_each_est": 0.2,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   42.9,
+   262.5,
+   15.9,
+   69.1,
+   268.8,
+   24.1
+  ],
+  "cg_assembly_mm": [
+   58.3,
+   265.7,
+   20.3
+  ],
+  "print_dims_mm": [
+   26.2,
+   6.3,
+   8.2
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1104,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "le_panel_arm": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 1,
+  "infill": 0,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Mirrored pair. Print lying flat, foaming LW-PLA at the vendor's low-density temperature, 1 perimeter (vase-like), no infill.",
+  "volume_mm3": 37811.5,
+  "area_mm2": 16816.5,
+  "mass_g_each": 4.09,
+  "mass_g_total": 8.17,
+  "print_h_each_est": 0.99,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   59.4,
+   68.0,
+   14.5,
+   105.0,
+   226.8,
+   25.5
+  ],
+  "cg_assembly_mm": [
+   81.7,
+   145.6,
+   20.0
+  ],
+  "print_dims_mm": [
+   45.6,
+   158.8,
+   11.1
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1578,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "le_panel_hand": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 1,
+  "infill": 0,
+  "supports": "none",
+  "qty": 2,
+  "mirrored": true,
+  "notes": "Mirrored pair. 235 mm long: lay it diagonally on the bed.",
+  "volume_mm3": 34802.4,
+  "area_mm2": 18589.1,
+  "mass_g_each": 4.52,
+  "mass_g_total": 9.03,
+  "print_h_each_est": 1.08,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   49.5,
+   244.8,
+   16.0,
+   92.5,
+   473.0,
+   24.0
+  ],
+  "cg_assembly_mm": [
+   69.5,
+   353.8,
+   20.0
+  ],
+  "print_dims_mm": [
+   43.0,
+   228.2,
+   8.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "diagonal",
+  "watertight": true,
+  "triangles": 1872,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "avionics_deck": {
+  "material": "PETG",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 15,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print upside down (deck face on the bed).",
+  "volume_mm3": 8932.2,
+  "area_mm2": 11791.9,
+  "mass_g_each": 11.34,
+  "mass_g_total": 11.34,
+  "print_h_each_est": 1.14,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -100.0,
+   -26.0,
+   -18.0,
+   -26.0,
+   26.0,
+   44.0
+  ],
+  "cg_assembly_mm": [
+   -58.5,
+   -0.0,
+   -3.9
+  ],
+  "print_dims_mm": [
+   74.0,
+   52.0,
+   62.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 3520,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "tail_node": {
+  "material": "PETG",
+  "layer": 0.2,
+  "walls": 3,
+  "infill": 25,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print on its side (web flat on the bed).",
+  "volume_mm3": 7877.1,
+  "area_mm2": 7762.9,
+  "mass_g_each": 10.0,
+  "mass_g_total": 10.0,
+  "print_h_each_est": 1.03,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -117.0,
+   -16.5,
+   -1.0,
+   -64.0,
+   18.0,
+   44.0
+  ],
+  "cg_assembly_mm": [
+   -88.5,
+   3.2,
+   16.4
+  ],
+  "print_dims_mm": [
+   53.0,
+   45.0,
+   34.5
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1140,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "tail_carriage": {
+  "material": "PETG",
+  "layer": 0.16,
+  "walls": 3,
+  "infill": 25,
+  "supports": "tree, under the servo pockets",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print upright (as drawn).",
+  "volume_mm3": 8745.8,
+  "area_mm2": 9206.7,
+  "mass_g_each": 11.11,
+  "mass_g_total": 11.11,
+  "print_h_each_est": 1.12,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -170.0,
+   -12.5,
+   -20.0,
+   -106.0,
+   12.5,
+   24.0
+  ],
+  "cg_assembly_mm": [
+   -132.9,
+   0.0,
+   2.4
+  ],
+  "print_dims_mm": [
+   64.0,
+   25.0,
+   44.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 2114,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "tail_fan_slider": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 3,
+  "infill": 60,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print flat. Smooth the slots with a 1.2 mm drill.",
+  "volume_mm3": 1016.3,
+  "area_mm2": 1477.5,
+  "mass_g_each": 1.29,
+  "mass_g_total": 1.29,
+  "print_h_each_est": 0.26,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   -168.0,
+   -10.0,
+   17.0,
+   -140.0,
+   10.0,
+   25.0
+  ],
+  "cg_assembly_mm": [
+   -154.7,
+   0.0,
+   18.3
+  ],
+  "print_dims_mm": [
+   28.0,
+   20.0,
+   8.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 3624,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "tail_blade_root": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 3,
+  "infill": 100,
+  "supports": "none",
+  "qty": 6,
+  "mirrored": false,
+  "notes": "Print 7 (1 spare) flat.",
+  "volume_mm3": 179.9,
+  "area_mm2": 429.3,
+  "mass_g_each": 0.23,
+  "mass_g_total": 1.37,
+  "print_h_each_est": 0.17,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   -160.0,
+   -4.0,
+   5.2,
+   -132.0,
+   4.0,
+   6.8
+  ],
+  "cg_assembly_mm": [
+   -144.5,
+   -0.0,
+   6.0
+  ],
+  "print_dims_mm": [
+   28.0,
+   8.0,
+   1.6
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1408,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "fin_root": {
+  "material": "PETG",
+  "layer": 0.12,
+  "walls": 3,
+  "infill": 60,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print on its side.",
+  "volume_mm3": 756.0,
+  "area_mm2": 836.2,
+  "mass_g_each": 0.96,
+  "mass_g_total": 0.96,
+  "print_h_each_est": 0.23,
+  "time_class": "S (<1 h)",
+  "bbox_assembly_mm": [
+   -156.0,
+   -2.5,
+   -14.5,
+   -138.0,
+   12.0,
+   -6.5
+  ],
+  "cg_assembly_mm": [
+   -146.8,
+   1.0,
+   -10.1
+  ],
+  "print_dims_mm": [
+   18.0,
+   8.0,
+   14.5
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 1718,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "shell_nose": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 0,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print standing on its open end (vase-like, 2 perimeters).",
+  "volume_mm3": 9974.5,
+  "area_mm2": 33722.1,
+  "mass_g_each": 5.39,
+  "mass_g_total": 5.39,
+  "print_h_each_est": 1.26,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   110.0,
+   -38.6,
+   -27.2,
+   226.0,
+   38.6,
+   50.1
+  ],
+  "cg_assembly_mm": [
+   155.4,
+   0.0,
+   16.5
+  ],
+  "print_dims_mm": [
+   77.3,
+   77.1,
+   116.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 3138,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "shell_mid_upper": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 0,
+  "supports": "tree, inside the dome",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print dome-up on its rim.",
+  "volume_mm3": 9494.8,
+  "area_mm2": 30872.1,
+  "mass_g_each": 5.13,
+  "mass_g_total": 5.13,
+  "print_h_each_est": 1.2,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -40.0,
+   -53.7,
+   8.0,
+   109.1,
+   53.7,
+   55.9
+  ],
+  "cg_assembly_mm": [
+   21.3,
+   -0.0,
+   38.7
+  ],
+  "print_dims_mm": [
+   149.1,
+   107.5,
+   47.9
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 3072,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "shell_mid_lower": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 0,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print rim-down.",
+  "volume_mm3": 13014.4,
+  "area_mm2": 41012.6,
+  "mass_g_each": 7.03,
+  "mass_g_total": 7.03,
+  "print_h_each_est": 1.6,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -40.0,
+   -54.1,
+   -62.0,
+   108.1,
+   54.1,
+   8.0
+  ],
+  "cg_assembly_mm": [
+   29.2,
+   0.0,
+   -35.4
+  ],
+  "print_dims_mm": [
+   148.1,
+   108.2,
+   70.0
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 5522,
+  "valid_brep": true,
+  "solids": 1
+ },
+ "shell_tail_cone": {
+  "material": "LW-PLA",
+  "layer": 0.2,
+  "walls": 2,
+  "infill": 0,
+  "supports": "none",
+  "qty": 1,
+  "mirrored": false,
+  "notes": "Print standing on its wide end.",
+  "volume_mm3": 10630.5,
+  "area_mm2": 39305.1,
+  "mass_g_each": 5.74,
+  "mass_g_total": 5.74,
+  "print_h_each_est": 1.33,
+  "time_class": "M (1-4 h)",
+  "bbox_assembly_mm": [
+   -111.1,
+   -48.8,
+   -50.8,
+   -40.0,
+   48.8,
+   47.6
+  ],
+  "cg_assembly_mm": [
+   -75.5,
+   0.0,
+   2.4
+  ],
+  "print_dims_mm": [
+   98.4,
+   97.6,
+   71.1
+  ],
+  "fits_bed": true,
+  "bed_placement": "straight",
+  "watertight": true,
+  "triangles": 15470,
+  "valid_brep": true,
+  "solids": 1
+ }
+}

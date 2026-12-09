@@ -1,0 +1,262 @@
+{
+ "cp_model": "x_cp/c = 0.25 + 0.2 |sin(alpha)| (estimate)",
+ "pitch_axis_frac": 0.12,
+ "free": {
+  "t_end_s": 10.0,
+  "mean_aero_power_W": 12.849,
+  "command_ranges": {
+   "freq": [
+    4.821,
+    5.108
+   ],
+   "stroke_amp": [
+    35.0,
+    35.0
+   ],
+   "feather_amp": [
+    20.0,
+    20.0
+   ],
+   "elevator": [
+    -7.418,
+    -3.763
+   ],
+   "fold_stroke": [
+    30.0,
+    30.0
+   ],
+   "tail_fan": [
+    0.867,
+    0.9
+   ]
+  },
+  "command_rate_p999": {
+   "freq": 0.96,
+   "stroke_amp": 0.0,
+   "feather_amp": 0.0,
+   "elevator": 83.06,
+   "fold_stroke": 0.0,
+   "tail_fan": 0.08
+  },
+  "stroke_amp_diff_active_frac": 0.0,
+  "phid_max_deg_s": 1122.8,
+  "flap_moment_max_Nm": 1.1321,
+  "flap_moment_rms_Nm": 0.6068,
+  "drive_power_per_wing_peak_W": 21.83,
+  "drive_power_both_mean_W": 11.799,
+  "drive_power_both_peak_W": 43.65,
+  "drive_power_both_min_W": -2.98,
+  "fold_max_deg": 30.0,
+  "fold_rate_max_deg_s": 481.2,
+  "wrist_fold_moment_max_Nm": 0.0129,
+  "wrist_bending_max_Nm": 0.4101,
+  "blade_normal_force_max_N": [
+   0.454,
+   0.325,
+   0.288,
+   0.382,
+   0.611,
+   0.764,
+   0.899,
+   1.012
+  ],
+  "blade_pitch_moment_max_Nm": [
+   0.0192,
+   0.0123,
+   0.0103,
+   0.0137,
+   0.0219,
+   0.0268,
+   0.0303,
+   0.0322
+  ],
+  "spar_pitch_moment_max_Nm": 0.1382,
+  "spar_pitch_moment_rms_Nm": 0.0779,
+  "freq_effective_range_Hz": [
+   4.665,
+   5.108
+  ]
+ },
+ "agility": {
+  "t_end_s": 20.0,
+  "mean_aero_power_W": 29.186,
+  "command_ranges": {
+   "freq": [
+    5.026,
+    7.0
+   ],
+   "stroke_amp": [
+    35.0,
+    35.0
+   ],
+   "stroke_amp_diff": [
+    -2.833,
+    3.799
+   ],
+   "feather_amp": [
+    20.0,
+    20.0
+   ],
+   "feather_bias_diff": [
+    -18.149,
+    19.633
+   ],
+   "elevator": [
+    -9.863,
+    3.844
+   ],
+   "rudder": [
+    -24.923,
+    23.321
+   ],
+   "fold_stroke": [
+    30.0,
+    30.0
+   ],
+   "tail_fan": [
+    0.679,
+    0.902
+   ]
+  },
+  "command_rate_p999": {
+   "freq": 12.19,
+   "stroke_amp": 0.0,
+   "stroke_amp_diff": 78.96,
+   "feather_amp": 0.0,
+   "feather_bias_diff": 150.83,
+   "elevator": 143.52,
+   "rudder": 289.64,
+   "fold_stroke": 0.0,
+   "tail_fan": 0.44
+  },
+  "stroke_amp_diff_active_frac": 0.1045,
+  "phid_max_deg_s": 1551.9,
+  "flap_moment_max_Nm": 2.9361,
+  "flap_moment_rms_Nm": 1.1191,
+  "drive_power_per_wing_peak_W": 77.28,
+  "drive_power_both_mean_W": 27.716,
+  "drive_power_both_peak_W": 153.83,
+  "drive_power_both_min_W": -8.48,
+  "fold_max_deg": 30.0,
+  "fold_rate_max_deg_s": 600.0,
+  "wrist_fold_moment_max_Nm": 0.0774,
+  "wrist_bending_max_Nm": 1.0337,
+  "blade_normal_force_max_N": [
+   0.909,
+   0.78,
+   0.926,
+   1.105,
+   1.636,
+   1.991,
+   2.318,
+   2.597
+  ],
+  "blade_pitch_moment_max_Nm": [
+   0.0465,
+   0.0366,
+   0.0435,
+   0.0519,
+   0.0751,
+   0.0861,
+   0.0936,
+   0.0971
+  ],
+  "spar_pitch_moment_max_Nm": 0.4988,
+  "spar_pitch_moment_rms_Nm": 0.1696,
+  "freq_effective_range_Hz": [
+   4.751,
+   6.999
+  ]
+ },
+ "gust": {
+  "t_end_s": 46.23,
+  "mean_aero_power_W": 18.329,
+  "command_ranges": {
+   "freq": [
+    1.445,
+    7.0
+   ],
+   "stroke_amp": [
+    35.0,
+    35.0
+   ],
+   "stroke_amp_diff": [
+    -5.027,
+    12.964
+   ],
+   "feather_amp": [
+    20.0,
+    20.0
+   ],
+   "feather_bias_diff": [
+    -12.343,
+    12.86
+   ],
+   "elevator": [
+    -21.018,
+    6.408
+   ],
+   "rudder": [
+    -25.749,
+    26.49
+   ],
+   "fold_stroke": [
+    30.0,
+    30.0
+   ],
+   "tail_fan": [
+    0.6,
+    1.399
+   ]
+  },
+  "command_rate_p999": {
+   "freq": 32.55,
+   "stroke_amp": 0.0,
+   "stroke_amp_diff": 160.45,
+   "feather_amp": 0.0,
+   "feather_bias_diff": 262.09,
+   "elevator": 172.97,
+   "rudder": 545.89,
+   "fold_stroke": 0.0,
+   "tail_fan": 3.84
+  },
+  "stroke_amp_diff_active_frac": 0.0917,
+  "phid_max_deg_s": 1805.7,
+  "flap_moment_max_Nm": 3.3909,
+  "flap_moment_rms_Nm": 0.7686,
+  "drive_power_per_wing_peak_W": 102.99,
+  "drive_power_both_mean_W": 17.328,
+  "drive_power_both_peak_W": 159.55,
+  "drive_power_both_min_W": -11.5,
+  "fold_max_deg": 30.0,
+  "fold_rate_max_deg_s": 600.0,
+  "wrist_fold_moment_max_Nm": 0.1213,
+  "wrist_bending_max_Nm": 1.2202,
+  "blade_normal_force_max_N": [
+   0.991,
+   0.819,
+   0.933,
+   1.156,
+   1.779,
+   2.183,
+   2.601,
+   3.005
+  ],
+  "blade_pitch_moment_max_Nm": [
+   0.0503,
+   0.0449,
+   0.0501,
+   0.0638,
+   0.0967,
+   0.1153,
+   0.1295,
+   0.138
+  ],
+  "spar_pitch_moment_max_Nm": 0.651,
+  "spar_pitch_moment_rms_Nm": 0.1067,
+  "freq_effective_range_Hz": [
+   1.444,
+   7.0
+  ]
+ }
+}

@@ -38,6 +38,9 @@ render = ["imageio>=2.30"]
 # `ornizoo run --plot` draws trajectories with matplotlib.
 plot = ["matplotlib>=3.5"]
 test = ["pytest>=7"]
+# hardware/: parametric CAD of the physical models (python -m hardware.crow.cad.build)
+# and their drawings. Not needed by the simulator.
+hardware = ["build123d>=0.8", "matplotlib>=3.5"]
 
 # TODO(maintainers): replace OWNER with the GitHub account or organisation.
 [project.urls]
