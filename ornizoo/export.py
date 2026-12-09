@@ -272,18 +272,27 @@ def tour_episode(spec, seconds: float):
     return Episode(task={"name": "tour"}, duration=seconds, course=course)
 
 
-def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int | None = None):
+def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int | None = None,
+           *, episode=None, hook=None):
     """Fly ``seconds`` of one episode; return the raw per-step data.
 
     The loop is :class:`EpisodeRunner` (the challenges' own). After every
     control step the wing frames of all its physics steps are read from the
-    engine's precomputed plan (read-only)."""
+    engine's precomputed plan (read-only).
+
+    ``episode`` (optional) is flown instead of the one named by
+    ``challenge``/``seed``; ``hook(sim, runner)`` (optional) is called, read
+    only, at the start and after every control step (the web site's build
+    uses it to log telemetry)."""
     spec = entry.spec
-    if challenge == "tour":
+    given = episode is not None
+    if given:
+        pass
+    elif challenge == "tour":
         episode = tour_episode(spec, seconds)
     else:
         episode = make_episode(spec, challenge)
-    if seed is not None:
+    if seed is not None and not given:
         episode.seed = seed
         if challenge == "gust":     # the gust field is seeded too
             from .challenges import gust
@@ -322,6 +331,8 @@ def record(entry, challenge: str | None = None, seconds: float = 6.0, seed: int 
         ws, f = wing_state(sim, W)
         wstate.append(ws)
         fan.append(f)
+        if hook is not None:
+            hook(sim, runner)
 
     snap()
     s0, c0 = frames_now()
@@ -409,16 +420,23 @@ def _mat_quat(R: np.ndarray) -> np.ndarray:
     return q
 
 
-def resample(rec: dict, fps: float, subframes: int, moving: list[str] | None = None) -> dict:
+def resample(rec: dict, fps: float, subframes: int, moving: list[str] | None = None,
+             time: np.ndarray | None = None) -> dict:
     """Uniform samples (``fps * subframes`` per second) of the body pose and
     of every visual part's pose: fuselage, wings, then the ``moving`` parts
     (hands, tail feathers) posed by ``visuals.moving_part_poses`` exactly
-    as ``Simulation.update_visuals`` does."""
+    as ``Simulation.update_visuals`` does. ``time`` (optional, increasing,
+    within the flight) replaces the uniform sample times."""
     t_end = float(rec["ctrl_t"][-1])
-    n_frames = max(1, int(math.floor(t_end * fps + 1e-9)))
-    K = n_frames * subframes + 1
-    time = np.linspace(0.0, n_frames / fps, K)
-    time = np.minimum(time, t_end)
+    if time is None:
+        n_frames = max(1, int(math.floor(t_end * fps + 1e-9)))
+        K = n_frames * subframes + 1
+        time = np.linspace(0.0, n_frames / fps, K)
+        time = np.minimum(time, t_end)
+    else:
+        time = np.minimum(np.asarray(time, float), t_end)
+        K = len(time)
+        n_frames = K - 1
     pos = _interp(rec["ctrl_t"], rec["pos"], time)
     q = _interp(rec["ctrl_t"], _continuous_quats(rec["quat"]), time)
     q /= np.linalg.norm(q, axis=1, keepdims=True)

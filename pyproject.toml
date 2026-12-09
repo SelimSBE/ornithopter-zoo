@@ -42,12 +42,11 @@ test = ["pytest>=7"]
 # and their drawings. Not needed by the simulator.
 hardware = ["build123d>=0.8", "matplotlib>=3.5"]
 
-# TODO(maintainers): replace OWNER with the GitHub account or organisation.
 [project.urls]
-Homepage = "https://github.com/OWNER/ornithopter-zoo"
-Repository = "https://github.com/OWNER/ornithopter-zoo"
-Issues = "https://github.com/OWNER/ornithopter-zoo/issues"
-Leaderboards = "https://github.com/OWNER/ornithopter-zoo/blob/main/leaderboards/README.md"
+Homepage = "https://github.com/SelimSBE/ornithopter-zoo"
+Repository = "https://github.com/SelimSBE/ornithopter-zoo"
+Issues = "https://github.com/SelimSBE/ornithopter-zoo/issues"
+Leaderboards = "https://github.com/SelimSBE/ornithopter-zoo/blob/main/leaderboards/README.md"
 
 [project.scripts]
 ornizoo = "ornizoo.cli:main"

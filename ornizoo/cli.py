@@ -141,8 +141,9 @@ def cmd_view(args) -> None:
 # Challenge commands live next to the code they drive.
 from .leaderboard import add_leaderboard, add_run  # noqa: E402
 from .lint import add_check  # noqa: E402
+from .website import add_site  # noqa: E402
 
-SUBCOMMANDS = [add_fly, add_view, add_run, add_leaderboard, add_check]
+SUBCOMMANDS = [add_fly, add_view, add_run, add_leaderboard, add_check, add_site]
 
 
 def build_parser() -> argparse.ArgumentParser:

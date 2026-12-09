@@ -30,6 +30,18 @@ them; [all four](docs/media/render/hero.gif)). How to render them
 yourself (Blender 4.2 or newer, CC0 scenery from Poly Haven):
 [docs/rendering.md](docs/rendering.md).
 
+### Web page: leaderboards and 3D replays
+
+[![The web page replaying the swift's agility slalom, with live telemetry and the running score](docs/media/website.png)](https://selimsbe.github.io/ornithopter-zoo/)
+
+**[selimsbe.github.io/ornithopter-zoo](https://selimsbe.github.io/ornithopter-zoo/)**
+shows the leaderboard of every challenge and replays every scored flight in
+3D in your browser: the engine's own model geometry and wing motion, slow
+motion down to 0.1x, chase, orbit and side cameras, the challenge's gates,
+wind and updraft, and the score building up. The page is static (`site/`);
+`ornizoo site build` regenerates its data from the simulator and
+`ornizoo site serve` shows it locally. See [docs/website.md](docs/website.md).
+
 ![The four starter models flying in the showcase scenes: hummingbird (garden tour), dragonfly (pond patrol), crow (soaring challenge) and swift (agility challenge)](docs/media/showcase/hero.gif)
 
 *Real simulated flights replayed in illustrated scenes. A full-resolution
@@ -72,7 +84,7 @@ options, the measurements and recipes, and
 You need Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/OWNER/ornithopter-zoo.git
+git clone https://github.com/SelimSBE/ornithopter-zoo.git
 cd ornithopter-zoo
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate

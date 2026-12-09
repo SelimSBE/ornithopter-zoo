@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ornizoo-site",
+      "runtimeExecutable": ".venv/Scripts/python",
+      "runtimeArgs": ["-m", "ornizoo", "site", "serve", "--port", "8000"],
+      "port": 8000
+    }
+  ]
+}

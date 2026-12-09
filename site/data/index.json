@@ -1,0 +1,1688 @@
+{
+ "format": "ornizoo-site/1",
+ "ornizoo_version": "0.2.0",
+ "quick": false,
+ "durations": null,
+ "gust_seeds": [
+  1,
+  2,
+  3
+ ],
+ "source": "fresh simulation of every model, as `ornizoo leaderboard --rerun`; ranking and notes from ornizoo.leaderboard",
+ "results_match_committed": {
+  "crow": true,
+  "dragonfly": true,
+  "hummingbird": true,
+  "swift": true
+ },
+ "challenges": {
+  "gust": {
+   "name": "gust",
+   "title": "Gust",
+   "question": "Which model resists wind the most?",
+   "unit": "m/s",
+   "higher_is_better": true,
+   "rules": "Gust challenge -- which model resists wind the most?\n\nRules\n-----\n* Start at (0, 0, 20) m, heading +x, with the model's ``launch`` speed/pitch.\n* A *pace target* starts at the start position and moves along +x at\n  ``spec.cruise_speed`` (0 for hoverers) at constant altitude 20 m:\n  ``target(t) = (cruise_speed * t, 0, 20)``.\n* Observation: ``obs.target`` = current pace-target position,\n  ``obs.extra = {\"target_vel\": [cruise_speed, 0, 0]}``.\n* Task dict: ``{\"name\": \"gust\", \"cruise_speed\": v, \"fail_radius\": R,\n  \"calm_time\": 5.0, \"ramp\": 0.25}``.\n* Wind (:class:`ornizoo.wind.GustField`): calm for the first 5 s, then\n  spatially uniform turbulence -- a seeded sum of 8 sinusoids (0.2-3 Hz,\n  random 3D directions) normalised so its peak magnitude is about the\n  intensity ``I(t) = 0.25 m/s per s * (t - 5 s)``.\n* The run FAILS when the distance from the centre of mass to the pace target\n  exceeds ``R = 1.0 m + 2 * wingspan`` (full tip-to-tip span), or on a crash\n  (ground contact / NaN). Checked after every control step. Maximum 65 s,\n  i.e. I = 15 m/s.\n\nScore\n-----\nIntensity reached at failure, ``I(t_fail)`` in m/s (15 if the model survives\nall 65 s), averaged over the 3 fixed seeds (1, 2, 3). Higher is better.\n``qualified`` is True when the model survived the calm first 5 s in every\nseed; the ``featherweight`` challenge uses it.",
+   "source": "ornizoo/challenges/gust.py",
+   "measures": "Holding position (or a steady pace) in turbulence that grows stronger every second.",
+   "score": "Wind intensity reached before drifting too far, m/s, averaged over 3 seeds. Higher is better.",
+   "replay_note": "One replay per seed; the score is the mean of the three seeds."
+  },
+  "soaring": {
+   "name": "soaring",
+   "title": "Soaring",
+   "question": "Which model uses wind currents the most?",
+   "unit": "m",
+   "higher_is_better": true,
+   "rules": "Soaring challenge -- which model uses wind currents the most?\n\nRules\n-----\n* Start at (0, 0, 20) m, heading +x, with the model's ``launch`` speed/pitch.\n* Battery: 100 J per kg of model mass (``Simulation(battery_J=...)``). At the\n  zoo's 100 W/kg power limit that is about one second of full-power flapping.\n  Once it is empty the wingbeat stops and every command that moves the wings\n  (stroke amplitude, offset, stroke plane and their differentials, the\n  upstroke fold) is frozen where it is, and a hand fold (and the feathering\n  of a folding wing) only creeps; the controller keeps steering with\n  feathering and the tail.\n* Wind (:class:`ornizoo.wind.RibbonUpdraft`): a meandering updraft ribbon\n  along +x, nothing else. Centreline ``y_c(x) = A sin(2 pi x / lambda)``,\n  vertical wind ``w = peak * exp(-((y - y_c) / width)^2)`` with A = 15 m,\n  lambda = 200 m, width = 8 m, peak = 2.5 m/s. The start point lies on the\n  centreline.\n* Task dict: ``{\"name\": \"soaring\", \"ridge\": {\"amplitude\": 15, \"wavelength\": 200,\n  \"width\": 8, \"peak\": 2.5}, \"battery_J\": ...}``. The map is public:\n  controllers may use it (e.g. ``RibbonUpdraft.from_dict(task[\"ridge\"])``).\n  ``obs.target`` is None; ``obs.wind`` gives the local wind as usual.\n* Duration 60 s; ends early on a crash.\n\nScore\n-----\nTime-averaged altitude above the ground over the full 60 s, in metres:\n``(1/60 s) * integral of z(t) dt`` (trapezoidal rule over the control steps),\nwhere every second after a crash counts as altitude 0. Higher is better. A\nmodel that just falls scores a few metres at most; one that rides the ribbon\nand climbs scores more than 20.\n\nSince 0.2.0 the wings feel their own downwash, so a stopped, autorotating\nwing sinks at the momentum-theory rate (faster than the ribbon rises for the\nstarter hover models; see docs/physics.md, \"Induced velocity\").",
+   "source": "ornizoo/challenges/soaring.py",
+   "measures": "Using a meandering band of rising air with a battery that lasts about one second of full-power flapping.",
+   "score": "Average altitude over 60 s, m. Higher is better.",
+   "replay_note": "The scored 60 s flight."
+  },
+  "agility": {
+   "name": "agility",
+   "title": "Agility",
+   "question": "Which model is the most agile?",
+   "unit": "gates",
+   "higher_is_better": true,
+   "rules": "Agility challenge -- which model is the most agile?\n\nRules\n-----\n* Start at (0, 0, 20) m, heading +x, with the model's ``launch`` speed/pitch.\n  Still air. Duration 20 s; ends early on a crash.\n* A slalom scaled to the model's full (tip-to-tip) wingspan ``b``: gate\n  ``i = 1..200`` is centred at ``x_i = 10 b i``, ``y_i = +4 b`` for odd i and\n  ``-4 b`` for even i (the first gate is on the left, +y), ``z = 20`` m. Gate\n  radius ``r = 1.5 b``.\n* The *active gate* is the lowest-index gate whose plane ``x = x_i`` the model\n  has not crossed yet. When the centre of mass crosses that plane moving in\n  +x, its crossing point is found by linear interpolation between the two\n  control steps on either side of the plane; if that point is within ``r``\n  (3D distance) of the gate centre the gate is CLEARED, otherwise MISSED.\n  Either way the next gate becomes active (several gates may be decided in\n  one step).\n* Observation: ``obs.target`` = active gate centre, ``obs.extra =\n  {\"gate_index\": i, \"next_target\": centre of gate i+1, \"gate_radius\": r}``.\n* Task dict: ``{\"name\": \"agility\", \"gate_spacing\": 10 b, \"gate_offset\": 4 b,\n  \"gate_radius\": 1.5 b, \"duration\": 20.0}``.\n\nScore\n-----\nNumber of gates cleared in 20 s. Higher is better; ties are broken by fewer\ngates missed.",
+   "source": "ornizoo/challenges/agility.py",
+   "measures": "Flying a slalom of gates scaled to the model's wingspan.",
+   "score": "Gates cleared in 20 s. Higher is better.",
+   "replay_note": "The scored 20 s slalom."
+  },
+  "efficiency": {
+   "name": "efficiency",
+   "title": "Efficiency",
+   "question": "Which model carries its weight the furthest per joule?",
+   "unit": "mgd/E",
+   "higher_is_better": true,
+   "rules": "Efficiency challenge -- which model carries its weight the furthest per joule?\n\nRules\n-----\n* Start at (0, 0, 20) m, heading +x, with the model's ``launch`` speed/pitch.\n* Still air, no battery limit (the power governor still applies), 60 s.\n* Fly anywhere: only the horizontal distance between the start and the end\n  point counts (circling gains nothing).\n* The flight must end airborne (no crash) with the final altitude within\n  ``ALTITUDE_TOLERANCE`` = 3 m of the start altitude; otherwise the score is\n  0. Together with the energy balance below this makes gliding down \"for\n  free\" worthless: lost height is charged as energy.\n* Task dict: ``{\"name\": \"efficiency\", \"duration\": 60, \"altitude_tolerance\": 3}``.\n  ``obs.target`` is None.\n\nScore\n-----\nThe inverse cost of transport, a dimensionless \"effective lift-to-drag\nratio\":\n\n    score = m g d / E_eff,\n    E_eff = E_flap + m g (z_start - z_end) + 1/2 m (|v_start|^2 - |v_end|^2)\n\nwith d the horizontal distance (m), E_flap the aerodynamic energy used by\nthe wings (J, as counted by the simulation) and the last two terms the\npotential and kinetic energy the flight took out of the aircraft (negative\nif it gained them). A glider sliding down at constant speed scores exactly\nits glide ratio (were it allowed to lose the height), a powered aircraft its\nL/(D + P_losses/V). Higher is better. If E_eff <= 0 (impossible in still air,\nexcept for rounding) the score is 0 and the details say so.\n\nTypical values: hover-type flappers 0.2-0.5 (flapping in place is expensive),\nbirds 1-4.",
+   "source": "ornizoo/challenges/efficiency.py",
+   "measures": "Covering distance in still air for as little energy as possible.",
+   "score": "Weight x distance / energy over 60 s (an effective glide ratio; lost height and speed count as energy spent), ending within 3 m of the start altitude. Higher is better.",
+   "replay_note": "The scored 60 s flight."
+  },
+  "featherweight": {
+   "name": "featherweight",
+   "title": "Featherweight",
+   "question": "Which model is the most lightweight?",
+   "unit": "g",
+   "higher_is_better": false,
+   "rules": "Featherweight challenge -- which model is the most lightweight?\n\nRules\n-----\nNo extra simulation. A model takes part if it is ``qualified`` in the gust\nchallenge, i.e. it survived the calm first 5 s of every gust seed (stayed\nwithin the fail radius of its pace target without crashing).\n\nScore\n-----\nModel mass in grams; LOWER is better. Unqualified models are listed as \"not\nqualified\" below the ranking.\n\nWhen ``ornizoo run`` is asked for featherweight without gust, it flies only\nthe calm 5 s of each gust seed to decide qualification (same result as the\nfull gust run, much cheaper).",
+   "source": "ornizoo/challenges/featherweight.py",
+   "measures": "Being light while still flying stably.",
+   "score": "Mass in grams, among models that survive the calm start of the gust challenge. Lower is better.",
+   "replay_note": "Featherweight flies nothing of its own: a model qualifies if it survives the calm first 5 s of every gust seed. The replay is that calm phase for seed 1 (all three seeds are calm, so they fly alike)."
+  }
+ },
+ "models": {
+  "crow": {
+   "name": "crow",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 400.0,
+   "wingspan_m": 0.95,
+   "wing_area_cm2": 1914.0,
+   "body_length_m": 0.45,
+   "n_wing_pairs": 1,
+   "surfaces": [
+    "rigid"
+   ],
+   "folding": true,
+   "fanning_tail": true,
+   "cruise_speed": 9.0,
+   "launch_speed": 9.0,
+   "f_max_hz": 7.0,
+   "control_rate_hz": 100.0,
+   "style": "bionic_bird",
+   "fairness": {
+    "mass_g": {
+     "value": 400.0,
+     "min": 0.5,
+     "max": 2000.0
+    },
+    "min_mass_g": {
+     "value": 79.804,
+     "rule": "mass >= structural mass floor"
+    },
+    "wing_loading": {
+     "value": 2.08986416,
+     "min": 0.3,
+     "unit": "kg/m^2"
+    },
+    "tip_speed": {
+     "value": 16.6960808,
+     "max": 30.0,
+     "unit": "m/s",
+     "per_pair": [
+      16.6960808
+     ]
+    },
+    "launch_speed": {
+     "value": 9.0,
+     "max": 10.8,
+     "unit": "m/s"
+    },
+    "power_limit_W": {
+     "value": 40.0,
+     "per_kg": 100.0
+    },
+    "soaring_battery_J": {
+     "value": 40.0,
+     "per_kg": 100.0
+    }
+   },
+   "geometry": "models/crow.bin"
+  },
+  "dragonfly": {
+   "name": "dragonfly",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 60.0,
+   "wingspan_m": 0.364,
+   "wing_area_cm2": 306.0,
+   "body_length_m": 0.28,
+   "n_wing_pairs": 2,
+   "surfaces": [
+    "rigid",
+    "rigid"
+   ],
+   "folding": false,
+   "fanning_tail": false,
+   "cruise_speed": 0.0,
+   "launch_speed": 0.0,
+   "f_max_hz": 29.0,
+   "control_rate_hz": 116.0,
+   "style": "bionic_dragonfly",
+   "fairness": {
+    "mass_g": {
+     "value": 60.0,
+     "min": 0.5,
+     "max": 2000.0
+    },
+    "min_mass_g": {
+     "value": 9.18,
+     "rule": "mass >= structural mass floor"
+    },
+    "wing_loading": {
+     "value": 1.96078431,
+     "min": 0.3,
+     "unit": "kg/m^2"
+    },
+    "tip_speed": {
+     "value": 29.7349248,
+     "max": 30.0,
+     "unit": "m/s",
+     "per_pair": [
+      29.7349248,
+      29.7349248
+     ]
+    },
+    "launch_speed": {
+     "value": 0.0,
+     "max": 0.0,
+     "unit": "m/s"
+    },
+    "power_limit_W": {
+     "value": 6.0,
+     "per_kg": 100.0
+    },
+    "soaring_battery_J": {
+     "value": 6.0,
+     "per_kg": 100.0
+    }
+   },
+   "geometry": "models/dragonfly.bin"
+  },
+  "hummingbird": {
+   "name": "hummingbird",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 19.0,
+   "wingspan_m": 0.16,
+   "wing_area_cm2": 59.2,
+   "body_length_m": 0.08,
+   "n_wing_pairs": 1,
+   "surfaces": [
+    "rigid"
+   ],
+   "folding": false,
+   "fanning_tail": false,
+   "cruise_speed": 0.0,
+   "launch_speed": 0.0,
+   "f_max_hz": 46.0,
+   "control_rate_hz": 184.0,
+   "style": "bionic_hummingbird",
+   "fairness": {
+    "mass_g": {
+     "value": 19.0,
+     "min": 0.5,
+     "max": 2000.0
+    },
+    "min_mass_g": {
+     "value": 1.776,
+     "rule": "mass >= structural mass floor"
+    },
+    "wing_loading": {
+     "value": 3.20945946,
+     "min": 0.3,
+     "unit": "kg/m^2"
+    },
+    "tip_speed": {
+     "value": 29.8632297,
+     "max": 30.0,
+     "unit": "m/s",
+     "per_pair": [
+      29.8632297
+     ]
+    },
+    "launch_speed": {
+     "value": 0.0,
+     "max": 0.0,
+     "unit": "m/s"
+    },
+    "power_limit_W": {
+     "value": 1.9,
+     "per_kg": 100.0
+    },
+    "soaring_battery_J": {
+     "value": 1.9,
+     "per_kg": 100.0
+    }
+   },
+   "geometry": "models/hummingbird.bin"
+  },
+  "swift": {
+   "name": "swift",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 45.0,
+   "wingspan_m": 0.544,
+   "wing_area_cm2": 234.0,
+   "body_length_m": 0.16,
+   "n_wing_pairs": 1,
+   "surfaces": [
+    "membrane"
+   ],
+   "folding": true,
+   "fanning_tail": true,
+   "cruise_speed": 9.0,
+   "launch_speed": 9.0,
+   "f_max_hz": 12.0,
+   "control_rate_hz": 100.0,
+   "style": "bionic_swift",
+   "fairness": {
+    "mass_g": {
+     "value": 45.0,
+     "min": 0.5,
+     "max": 2000.0
+    },
+    "min_mass_g": {
+     "value": 11.164,
+     "rule": "mass >= structural mass floor"
+    },
+    "wing_loading": {
+     "value": 1.92307692,
+     "min": 0.3,
+     "unit": "kg/m^2"
+    },
+    "tip_speed": {
+     "value": 15.3965829,
+     "max": 30.0,
+     "unit": "m/s",
+     "per_pair": [
+      15.3965829
+     ]
+    },
+    "launch_speed": {
+     "value": 9.0,
+     "max": 10.8,
+     "unit": "m/s"
+    },
+    "power_limit_W": {
+     "value": 4.5,
+     "per_kg": 100.0
+    },
+    "soaring_battery_J": {
+     "value": 4.5,
+     "per_kg": 100.0
+    }
+   },
+   "geometry": "models/swift.bin"
+  }
+ },
+ "leaderboard": {
+  "gust": [
+   {
+    "rank": 1,
+    "model": "crow",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 400.0,
+    "score": 11.3883,
+    "score_text": "11.39",
+    "unit": "m/s",
+    "details": {
+     "qualified": true,
+     "per_seed": [
+      {
+       "seed": 1,
+       "score": 10.3075,
+       "t_end": 46.23,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 2,
+       "score": 8.8575,
+       "t_end": 40.43,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 3,
+       "score": 15.0,
+       "t_end": 65.0,
+       "reason": "survived",
+       "qualified": true
+      }
+     ],
+     "fail_radius_m": 2.9,
+     "cruise_speed": 9.0
+    },
+    "error": null,
+    "note": "left radius @ 46.2 s, left radius @ 40.4 s, survived @ 65.0 s",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 2,
+    "model": "dragonfly",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 60.0,
+    "score": 10.9353,
+    "score_text": "10.94",
+    "unit": "m/s",
+    "details": {
+     "qualified": true,
+     "per_seed": [
+      {
+       "seed": 1,
+       "score": 11.8556,
+       "t_end": 52.422,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 2,
+       "score": 9.8879,
+       "t_end": 44.552,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 3,
+       "score": 11.0625,
+       "t_end": 49.25,
+       "reason": "left radius",
+       "qualified": true
+      }
+     ],
+     "fail_radius_m": 1.728,
+     "cruise_speed": 0.0
+    },
+    "error": null,
+    "note": "left radius @ 52.4 s, left radius @ 44.6 s, left radius @ 49.2 s",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 3,
+    "model": "swift",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 45.0,
+    "score": 10.415,
+    "score_text": "10.41",
+    "unit": "m/s",
+    "details": {
+     "qualified": true,
+     "per_seed": [
+      {
+       "seed": 1,
+       "score": 10.225,
+       "t_end": 45.9,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 2,
+       "score": 7.5475,
+       "t_end": 35.19,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 3,
+       "score": 13.4725,
+       "t_end": 58.89,
+       "reason": "left radius",
+       "qualified": true
+      }
+     ],
+     "fail_radius_m": 2.088,
+     "cruise_speed": 9.0
+    },
+    "error": null,
+    "note": "left radius @ 45.9 s, left radius @ 35.2 s, left radius @ 58.9 s",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 4,
+    "model": "hummingbird",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 19.0,
+    "score": 9.6621,
+    "score_text": "9.66",
+    "unit": "m/s",
+    "details": {
+     "qualified": true,
+     "per_seed": [
+      {
+       "seed": 1,
+       "score": 10.2405,
+       "t_end": 45.962,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 2,
+       "score": 7.8505,
+       "t_end": 36.402,
+       "reason": "left radius",
+       "qualified": true
+      },
+      {
+       "seed": 3,
+       "score": 10.8954,
+       "t_end": 48.582,
+       "reason": "left radius",
+       "qualified": true
+      }
+     ],
+     "fail_radius_m": 1.32,
+     "cruise_speed": 0.0
+    },
+    "error": null,
+    "note": "left radius @ 46.0 s, left radius @ 36.4 s, left radius @ 48.6 s",
+    "gust_qualified": true,
+    "ok": true
+   }
+  ],
+  "soaring": [
+   {
+    "rank": 1,
+    "model": "swift",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 45.0,
+    "score": 55.5817,
+    "score_text": "55.58",
+    "unit": "m",
+    "details": {
+     "crashed": false,
+     "t_end": 60.0,
+     "max_altitude": 86.2914,
+     "final_altitude": 86.2914,
+     "distance_x": 358.401,
+     "in_ribbon_frac": 1.0,
+     "battery_J": 4.5,
+     "energy_used_J": 4.4378
+    },
+    "error": null,
+    "note": "airborne at end; max alt 86.3 m; 100% of time in ribbon",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 2,
+    "model": "crow",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 400.0,
+    "score": 50.8716,
+    "score_text": "50.87",
+    "unit": "m",
+    "details": {
+     "crashed": false,
+     "t_end": 60.0,
+     "max_altitude": 76.7917,
+     "final_altitude": 76.7917,
+     "distance_x": 387.9277,
+     "in_ribbon_frac": 1.0,
+     "battery_J": 40.0,
+     "energy_used_J": 39.5665
+    },
+    "error": null,
+    "note": "airborne at end; max alt 76.8 m; 100% of time in ribbon",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 3,
+    "model": "dragonfly",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 60.0,
+    "score": 6.9483,
+    "score_text": "6.95",
+    "unit": "m",
+    "details": {
+     "crashed": true,
+     "t_end": 42.689,
+     "max_altitude": 20.0762,
+     "final_altitude": 0.0,
+     "distance_x": 0.0724,
+     "in_ribbon_frac": 1.0,
+     "battery_J": 6.0,
+     "energy_used_J": 4.3176
+    },
+    "error": null,
+    "note": "crashed @ 42.7 s; max alt 20.1 m; 100% of time in ribbon",
+    "gust_qualified": true,
+    "ok": false
+   },
+   {
+    "rank": 4,
+    "model": "hummingbird",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 19.0,
+    "score": 2.6075,
+    "score_text": "2.61",
+    "unit": "m",
+    "details": {
+     "crashed": true,
+     "t_end": 12.176,
+     "max_altitude": 23.1349,
+     "final_altitude": 0.0,
+     "distance_x": -0.6596,
+     "in_ribbon_frac": 1.0,
+     "battery_J": 1.9,
+     "energy_used_J": 1.8078
+    },
+    "error": null,
+    "note": "crashed @ 12.2 s; max alt 23.1 m; 100% of time in ribbon",
+    "gust_qualified": true,
+    "ok": false
+   }
+  ],
+  "agility": [
+   {
+    "rank": 1,
+    "model": "hummingbird",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 19.0,
+    "score": 33.0,
+    "score_text": "33",
+    "unit": "gates",
+    "details": {
+     "cleared": 33,
+     "missed": 0,
+     "crashed": false,
+     "t_end": 20.0,
+     "gate_radius_m": 0.24,
+     "miss_distances": [
+      0.202,
+      0.165,
+      0.175,
+      0.165,
+      0.164,
+      0.167,
+      0.167,
+      0.167,
+      0.166,
+      0.166,
+      0.166,
+      0.167,
+      0.166,
+      0.166,
+      0.167,
+      0.167,
+      0.166,
+      0.166,
+      0.167,
+      0.168,
+      0.166,
+      0.166,
+      0.167,
+      0.167,
+      0.166,
+      0.166,
+      0.167,
+      0.167,
+      0.166,
+      0.166,
+      0.166,
+      0.167,
+      0.166
+     ]
+    },
+    "error": null,
+    "note": "0 missed; no crash",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 2,
+    "model": "swift",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 45.0,
+    "score": 21.0,
+    "score_text": "21",
+    "unit": "gates",
+    "details": {
+     "cleared": 21,
+     "missed": 0,
+     "crashed": false,
+     "t_end": 20.0,
+     "gate_radius_m": 0.816,
+     "miss_distances": [
+      0.508,
+      0.734,
+      0.522,
+      0.634,
+      0.802,
+      0.703,
+      0.638,
+      0.734,
+      0.598,
+      0.709,
+      0.614,
+      0.656,
+      0.645,
+      0.626,
+      0.663,
+      0.614,
+      0.662,
+      0.619,
+      0.647,
+      0.635,
+      0.634
+     ]
+    },
+    "error": null,
+    "note": "0 missed; no crash",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 3,
+    "model": "dragonfly",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 60.0,
+    "score": 20.0,
+    "score_text": "20",
+    "unit": "gates",
+    "details": {
+     "cleared": 20,
+     "missed": 0,
+     "crashed": false,
+     "t_end": 20.0,
+     "gate_radius_m": 0.546,
+     "miss_distances": [
+      0.448,
+      0.508,
+      0.49,
+      0.511,
+      0.475,
+      0.469,
+      0.509,
+      0.488,
+      0.451,
+      0.519,
+      0.485,
+      0.454,
+      0.503,
+      0.494,
+      0.412,
+      0.493,
+      0.46,
+      0.484,
+      0.497,
+      0.457
+     ]
+    },
+    "error": null,
+    "note": "0 missed; no crash",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 4,
+    "model": "crow",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 400.0,
+    "score": 17.0,
+    "score_text": "17",
+    "unit": "gates",
+    "details": {
+     "cleared": 17,
+     "missed": 0,
+     "crashed": false,
+     "t_end": 20.0,
+     "gate_radius_m": 1.425,
+     "miss_distances": [
+      1.376,
+      1.266,
+      1.243,
+      1.296,
+      1.286,
+      1.285,
+      1.28,
+      1.297,
+      1.293,
+      1.28,
+      1.29,
+      1.298,
+      1.287,
+      1.281,
+      1.296,
+      1.295,
+      1.28
+     ]
+    },
+    "error": null,
+    "note": "0 missed; no crash",
+    "gust_qualified": true,
+    "ok": true
+   }
+  ],
+  "efficiency": [
+   {
+    "rank": 1,
+    "model": "crow",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 400.0,
+    "score": 2.7883,
+    "score_text": "2.79",
+    "unit": "mgd/E",
+    "details": {
+     "crashed": false,
+     "distance_m": 569.763,
+     "altitude_change_m": -0.0065,
+     "energy_used_J": 803.812,
+     "energy_effective_J": 801.8325,
+     "mean_speed": 9.4961,
+     "reason": "ok",
+     "t_end": 60.0,
+     "mean_power_W_per_kg": 33.4922
+    },
+    "error": null,
+    "note": "570 m at 9.5 m/s, 804 J (33 W/kg), altitude -0.0 m",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 2,
+    "model": "swift",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 45.0,
+    "score": 2.161,
+    "score_text": "2.16",
+    "unit": "mgd/E",
+    "details": {
+     "crashed": false,
+     "distance_m": 508.75,
+     "altitude_change_m": -0.0012,
+     "energy_used_J": 103.7511,
+     "energy_effective_J": 103.9298,
+     "mean_speed": 8.4792,
+     "reason": "ok",
+     "t_end": 60.0,
+     "mean_power_W_per_kg": 38.4263
+    },
+    "error": null,
+    "note": "509 m at 8.5 m/s, 104 J (38 W/kg), altitude -0.0 m",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 3,
+    "model": "dragonfly",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 60.0,
+    "score": 0.8244,
+    "score_text": "0.82",
+    "unit": "mgd/E",
+    "details": {
+     "crashed": false,
+     "distance_m": 335.1772,
+     "altitude_change_m": -0.0098,
+     "energy_used_J": 240.2348,
+     "energy_effective_J": 239.296,
+     "mean_speed": 5.5863,
+     "reason": "ok",
+     "t_end": 60.0,
+     "mean_power_W_per_kg": 66.7319
+    },
+    "error": null,
+    "note": "335 m at 5.6 m/s, 240 J (67 W/kg), altitude -0.0 m",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 4,
+    "model": "hummingbird",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 19.0,
+    "score": 0.6873,
+    "score_text": "0.69",
+    "unit": "mgd/E",
+    "details": {
+     "crashed": false,
+     "distance_m": 296.7933,
+     "altitude_change_m": 0.001,
+     "energy_used_J": 80.747,
+     "energy_effective_J": 80.4933,
+     "mean_speed": 4.9466,
+     "reason": "ok",
+     "t_end": 60.0,
+     "mean_power_W_per_kg": 70.8307
+    },
+    "error": null,
+    "note": "297 m at 4.9 m/s, 81 J (71 W/kg), altitude +0.0 m",
+    "gust_qualified": true,
+    "ok": true
+   }
+  ],
+  "featherweight": [
+   {
+    "rank": 1,
+    "model": "hummingbird",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 19.0,
+    "score": 19.0,
+    "score_text": "19",
+    "unit": "g",
+    "details": {
+     "qualified": true,
+     "mass_g": 19.0
+    },
+    "error": null,
+    "note": "qualified in gust",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 2,
+    "model": "swift",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 45.0,
+    "score": 45.0,
+    "score_text": "45",
+    "unit": "g",
+    "details": {
+     "qualified": true,
+     "mass_g": 45.0
+    },
+    "error": null,
+    "note": "qualified in gust",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 3,
+    "model": "dragonfly",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 60.0,
+    "score": 60.0,
+    "score_text": "60",
+    "unit": "g",
+    "details": {
+     "qualified": true,
+     "mass_g": 60.0
+    },
+    "error": null,
+    "note": "qualified in gust",
+    "gust_qualified": true,
+    "ok": true
+   },
+   {
+    "rank": 4,
+    "model": "crow",
+    "author": "ornithopter-zoo contributors",
+    "mass_g": 400.0,
+    "score": 400.0,
+    "score_text": "400",
+    "unit": "g",
+    "details": {
+     "qualified": true,
+     "mass_g": 400.0
+    },
+    "error": null,
+    "note": "qualified in gust",
+    "gust_qualified": true,
+    "ok": true
+   }
+  ]
+ },
+ "replays": {
+  "gust": {
+   "crow": [
+    {
+     "seed": 1,
+     "t_end": 46.23,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 567544,
+     "frames": 4162,
+     "file": "replays/gust/crow-s1.bin"
+    },
+    {
+     "seed": 2,
+     "t_end": 40.43,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 496552,
+     "frames": 3640,
+     "file": "replays/gust/crow-s2.bin"
+    },
+    {
+     "seed": 3,
+     "t_end": 65.0,
+     "reason": "survived",
+     "crashed": false,
+     "bytes": 797248,
+     "frames": 5851,
+     "file": "replays/gust/crow-s3.bin"
+    }
+   ],
+   "dragonfly": [
+    {
+     "seed": 1,
+     "t_end": 52.4224,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 1068704,
+     "frames": 18349,
+     "file": "replays/gust/dragonfly-s1.bin"
+    },
+    {
+     "seed": 2,
+     "t_end": 44.5517,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 908504,
+     "frames": 15595,
+     "file": "replays/gust/dragonfly-s2.bin"
+    },
+    {
+     "seed": 3,
+     "t_end": 49.25,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 1004136,
+     "frames": 17239,
+     "file": "replays/gust/dragonfly-s3.bin"
+    }
+   ],
+   "hummingbird": [
+    {
+     "seed": 1,
+     "t_end": 45.962,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 1027160,
+     "frames": 25740,
+     "file": "replays/gust/hummingbird-s1.bin"
+    },
+    {
+     "seed": 2,
+     "t_end": 36.4022,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 813864,
+     "frames": 20387,
+     "file": "replays/gust/hummingbird-s2.bin"
+    },
+    {
+     "seed": 3,
+     "t_end": 48.5815,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 1085664,
+     "frames": 27207,
+     "file": "replays/gust/hummingbird-s3.bin"
+    }
+   ],
+   "swift": [
+    {
+     "seed": 1,
+     "t_end": 45.9,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 871920,
+     "frames": 6886,
+     "file": "replays/gust/swift-s1.bin"
+    },
+    {
+     "seed": 2,
+     "t_end": 35.19,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 668936,
+     "frames": 5280,
+     "file": "replays/gust/swift-s2.bin"
+    },
+    {
+     "seed": 3,
+     "t_end": 58.89,
+     "reason": "left radius",
+     "crashed": false,
+     "bytes": 1118296,
+     "frames": 8835,
+     "file": "replays/gust/swift-s3.bin"
+    }
+   ]
+  },
+  "soaring": {
+   "crow": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 728804,
+     "frames": 5401,
+     "file": "replays/soaring/crow.bin"
+    }
+   ],
+   "dragonfly": [
+    {
+     "seed": null,
+     "t_end": 42.6888,
+     "reason": "crashed",
+     "crashed": true,
+     "bytes": 865384,
+     "frames": 14943,
+     "file": "replays/soaring/dragonfly.bin"
+    }
+   ],
+   "hummingbird": [
+    {
+     "seed": null,
+     "t_end": 12.1755,
+     "reason": "crashed",
+     "crashed": true,
+     "bytes": 271580,
+     "frames": 6820,
+     "file": "replays/soaring/hummingbird.bin"
+    }
+   ],
+   "swift": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 1132012,
+     "frames": 9001,
+     "file": "replays/soaring/swift.bin"
+    }
+   ]
+  },
+  "agility": {
+   "crow": [
+    {
+     "seed": null,
+     "t_end": 20.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 252520,
+     "frames": 1801,
+     "file": "replays/agility/crow.bin"
+    }
+   ],
+   "dragonfly": [
+    {
+     "seed": null,
+     "t_end": 20.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 414920,
+     "frames": 7001,
+     "file": "replays/agility/dragonfly.bin"
+    }
+   ],
+   "hummingbird": [
+    {
+     "seed": null,
+     "t_end": 20.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 455032,
+     "frames": 11201,
+     "file": "replays/agility/hummingbird.bin"
+    }
+   ],
+   "swift": [
+    {
+     "seed": null,
+     "t_end": 20.0,
+     "reason": "time up",
+     "crashed": false,
+     "bytes": 387296,
+     "frames": 3001,
+     "file": "replays/agility/swift.bin"
+    }
+   ]
+  },
+  "efficiency": {
+   "crow": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "ok",
+     "crashed": false,
+     "bytes": 721488,
+     "frames": 5401,
+     "file": "replays/efficiency/crow.bin"
+    }
+   ],
+   "dragonfly": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "ok",
+     "crashed": false,
+     "bytes": 1208368,
+     "frames": 21001,
+     "file": "replays/efficiency/dragonfly.bin"
+    }
+   ],
+   "hummingbird": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "ok",
+     "crashed": false,
+     "bytes": 1325896,
+     "frames": 33601,
+     "file": "replays/efficiency/hummingbird.bin"
+    }
+   ],
+   "swift": [
+    {
+     "seed": null,
+     "t_end": 60.0,
+     "reason": "ok",
+     "crashed": false,
+     "bytes": 1124688,
+     "frames": 9001,
+     "file": "replays/efficiency/swift.bin"
+    }
+   ]
+  },
+  "featherweight": {
+   "crow": [
+    {
+     "seed": 1,
+     "t_end": 5.05,
+     "reason": "survived the calm phase",
+     "crashed": false,
+     "bytes": 62940,
+     "frames": 456,
+     "file": "replays/featherweight/crow.bin"
+    }
+   ],
+   "dragonfly": [
+    {
+     "seed": 1,
+     "t_end": 5.0517,
+     "reason": "survived the calm phase",
+     "crashed": false,
+     "bytes": 103668,
+     "frames": 1770,
+     "file": "replays/featherweight/dragonfly.bin"
+    }
+   ],
+   "hummingbird": [
+    {
+     "seed": 1,
+     "t_end": 5.0489,
+     "reason": "survived the calm phase",
+     "crashed": false,
+     "bytes": 113412,
+     "frames": 2829,
+     "file": "replays/featherweight/hummingbird.bin"
+    }
+   ],
+   "swift": [
+    {
+     "seed": 1,
+     "t_end": 5.05,
+     "reason": "survived the calm phase",
+     "crashed": false,
+     "bytes": 96892,
+     "frames": 759,
+     "file": "replays/featherweight/swift.bin"
+    }
+   ]
+  }
+ },
+ "documents": [
+  {
+   "model": "crow",
+   "folder": "crow",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 400.0,
+   "wingspan_m": 0.95,
+   "ornizoo_version": "0.2.0",
+   "challenges": {
+    "gust": {
+     "score": 11.3883,
+     "unit": "m/s",
+     "details": {
+      "qualified": true,
+      "per_seed": [
+       {
+        "seed": 1,
+        "score": 10.3075,
+        "t_end": 46.23,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 2,
+        "score": 8.8575,
+        "t_end": 40.43,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 3,
+        "score": 15.0,
+        "t_end": 65.0,
+        "reason": "survived",
+        "qualified": true
+       }
+      ],
+      "fail_radius_m": 2.9,
+      "cruise_speed": 9.0
+     }
+    },
+    "soaring": {
+     "score": 50.8716,
+     "unit": "m",
+     "details": {
+      "crashed": false,
+      "t_end": 60.0,
+      "max_altitude": 76.7917,
+      "final_altitude": 76.7917,
+      "distance_x": 387.9277,
+      "in_ribbon_frac": 1.0,
+      "battery_J": 40.0,
+      "energy_used_J": 39.5665
+     }
+    },
+    "agility": {
+     "score": 17.0,
+     "unit": "gates",
+     "details": {
+      "cleared": 17,
+      "missed": 0,
+      "crashed": false,
+      "t_end": 20.0,
+      "gate_radius_m": 1.425,
+      "miss_distances": [
+       1.376,
+       1.266,
+       1.243,
+       1.296,
+       1.286,
+       1.285,
+       1.28,
+       1.297,
+       1.293,
+       1.28,
+       1.29,
+       1.298,
+       1.287,
+       1.281,
+       1.296,
+       1.295,
+       1.28
+      ]
+     }
+    },
+    "efficiency": {
+     "score": 2.7883,
+     "unit": "mgd/E",
+     "details": {
+      "crashed": false,
+      "distance_m": 569.763,
+      "altitude_change_m": -0.0065,
+      "energy_used_J": 803.812,
+      "energy_effective_J": 801.8325,
+      "mean_speed": 9.4961,
+      "reason": "ok",
+      "t_end": 60.0,
+      "mean_power_W_per_kg": 33.4922
+     }
+    },
+    "featherweight": {
+     "score": 400.0,
+     "unit": "g",
+     "details": {
+      "qualified": true,
+      "mass_g": 400.0
+     }
+    }
+   }
+  },
+  {
+   "model": "dragonfly",
+   "folder": "dragonfly",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 60.0,
+   "wingspan_m": 0.364,
+   "ornizoo_version": "0.2.0",
+   "challenges": {
+    "gust": {
+     "score": 10.9353,
+     "unit": "m/s",
+     "details": {
+      "qualified": true,
+      "per_seed": [
+       {
+        "seed": 1,
+        "score": 11.8556,
+        "t_end": 52.422,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 2,
+        "score": 9.8879,
+        "t_end": 44.552,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 3,
+        "score": 11.0625,
+        "t_end": 49.25,
+        "reason": "left radius",
+        "qualified": true
+       }
+      ],
+      "fail_radius_m": 1.728,
+      "cruise_speed": 0.0
+     }
+    },
+    "soaring": {
+     "score": 6.9483,
+     "unit": "m",
+     "details": {
+      "crashed": true,
+      "t_end": 42.689,
+      "max_altitude": 20.0762,
+      "final_altitude": 0.0,
+      "distance_x": 0.0724,
+      "in_ribbon_frac": 1.0,
+      "battery_J": 6.0,
+      "energy_used_J": 4.3176
+     }
+    },
+    "agility": {
+     "score": 20.0,
+     "unit": "gates",
+     "details": {
+      "cleared": 20,
+      "missed": 0,
+      "crashed": false,
+      "t_end": 20.0,
+      "gate_radius_m": 0.546,
+      "miss_distances": [
+       0.448,
+       0.508,
+       0.49,
+       0.511,
+       0.475,
+       0.469,
+       0.509,
+       0.488,
+       0.451,
+       0.519,
+       0.485,
+       0.454,
+       0.503,
+       0.494,
+       0.412,
+       0.493,
+       0.46,
+       0.484,
+       0.497,
+       0.457
+      ]
+     }
+    },
+    "efficiency": {
+     "score": 0.8244,
+     "unit": "mgd/E",
+     "details": {
+      "crashed": false,
+      "distance_m": 335.1772,
+      "altitude_change_m": -0.0098,
+      "energy_used_J": 240.2348,
+      "energy_effective_J": 239.296,
+      "mean_speed": 5.5863,
+      "reason": "ok",
+      "t_end": 60.0,
+      "mean_power_W_per_kg": 66.7319
+     }
+    },
+    "featherweight": {
+     "score": 60.0,
+     "unit": "g",
+     "details": {
+      "qualified": true,
+      "mass_g": 60.0
+     }
+    }
+   }
+  },
+  {
+   "model": "hummingbird",
+   "folder": "hummingbird",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 19.0,
+   "wingspan_m": 0.16,
+   "ornizoo_version": "0.2.0",
+   "challenges": {
+    "gust": {
+     "score": 9.6621,
+     "unit": "m/s",
+     "details": {
+      "qualified": true,
+      "per_seed": [
+       {
+        "seed": 1,
+        "score": 10.2405,
+        "t_end": 45.962,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 2,
+        "score": 7.8505,
+        "t_end": 36.402,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 3,
+        "score": 10.8954,
+        "t_end": 48.582,
+        "reason": "left radius",
+        "qualified": true
+       }
+      ],
+      "fail_radius_m": 1.32,
+      "cruise_speed": 0.0
+     }
+    },
+    "soaring": {
+     "score": 2.6075,
+     "unit": "m",
+     "details": {
+      "crashed": true,
+      "t_end": 12.176,
+      "max_altitude": 23.1349,
+      "final_altitude": 0.0,
+      "distance_x": -0.6596,
+      "in_ribbon_frac": 1.0,
+      "battery_J": 1.9,
+      "energy_used_J": 1.8078
+     }
+    },
+    "agility": {
+     "score": 33.0,
+     "unit": "gates",
+     "details": {
+      "cleared": 33,
+      "missed": 0,
+      "crashed": false,
+      "t_end": 20.0,
+      "gate_radius_m": 0.24,
+      "miss_distances": [
+       0.202,
+       0.165,
+       0.175,
+       0.165,
+       0.164,
+       0.167,
+       0.167,
+       0.167,
+       0.166,
+       0.166,
+       0.166,
+       0.167,
+       0.166,
+       0.166,
+       0.167,
+       0.167,
+       0.166,
+       0.166,
+       0.167,
+       0.168,
+       0.166,
+       0.166,
+       0.167,
+       0.167,
+       0.166,
+       0.166,
+       0.167,
+       0.167,
+       0.166,
+       0.166,
+       0.166,
+       0.167,
+       0.166
+      ]
+     }
+    },
+    "efficiency": {
+     "score": 0.6873,
+     "unit": "mgd/E",
+     "details": {
+      "crashed": false,
+      "distance_m": 296.7933,
+      "altitude_change_m": 0.001,
+      "energy_used_J": 80.747,
+      "energy_effective_J": 80.4933,
+      "mean_speed": 4.9466,
+      "reason": "ok",
+      "t_end": 60.0,
+      "mean_power_W_per_kg": 70.8307
+     }
+    },
+    "featherweight": {
+     "score": 19.0,
+     "unit": "g",
+     "details": {
+      "qualified": true,
+      "mass_g": 19.0
+     }
+    }
+   }
+  },
+  {
+   "model": "swift",
+   "folder": "swift",
+   "author": "ornithopter-zoo contributors",
+   "mass_g": 45.0,
+   "wingspan_m": 0.544,
+   "ornizoo_version": "0.2.0",
+   "challenges": {
+    "gust": {
+     "score": 10.415,
+     "unit": "m/s",
+     "details": {
+      "qualified": true,
+      "per_seed": [
+       {
+        "seed": 1,
+        "score": 10.225,
+        "t_end": 45.9,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 2,
+        "score": 7.5475,
+        "t_end": 35.19,
+        "reason": "left radius",
+        "qualified": true
+       },
+       {
+        "seed": 3,
+        "score": 13.4725,
+        "t_end": 58.89,
+        "reason": "left radius",
+        "qualified": true
+       }
+      ],
+      "fail_radius_m": 2.088,
+      "cruise_speed": 9.0
+     }
+    },
+    "soaring": {
+     "score": 55.5817,
+     "unit": "m",
+     "details": {
+      "crashed": false,
+      "t_end": 60.0,
+      "max_altitude": 86.2914,
+      "final_altitude": 86.2914,
+      "distance_x": 358.401,
+      "in_ribbon_frac": 1.0,
+      "battery_J": 4.5,
+      "energy_used_J": 4.4378
+     }
+    },
+    "agility": {
+     "score": 21.0,
+     "unit": "gates",
+     "details": {
+      "cleared": 21,
+      "missed": 0,
+      "crashed": false,
+      "t_end": 20.0,
+      "gate_radius_m": 0.816,
+      "miss_distances": [
+       0.508,
+       0.734,
+       0.522,
+       0.634,
+       0.802,
+       0.703,
+       0.638,
+       0.734,
+       0.598,
+       0.709,
+       0.614,
+       0.656,
+       0.645,
+       0.626,
+       0.663,
+       0.614,
+       0.662,
+       0.619,
+       0.647,
+       0.635,
+       0.634
+      ]
+     }
+    },
+    "efficiency": {
+     "score": 2.161,
+     "unit": "mgd/E",
+     "details": {
+      "crashed": false,
+      "distance_m": 508.75,
+      "altitude_change_m": -0.0012,
+      "energy_used_J": 103.7511,
+      "energy_effective_J": 103.9298,
+      "mean_speed": 8.4792,
+      "reason": "ok",
+      "t_end": 60.0,
+      "mean_power_W_per_kg": 38.4263
+     }
+    },
+    "featherweight": {
+     "score": 45.0,
+     "unit": "g",
+     "details": {
+      "qualified": true,
+      "mass_g": 45.0
+     }
+    }
+   }
+  }
+ ]
+}
