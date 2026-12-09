@@ -60,7 +60,7 @@ SHOTS = {
     "crow": dict(
         flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
         clip=dict(flight="agility", scene="meadow", start=0.5, seconds=4.0, slowmo=1.0,
-                  res="960x540"),
+                  res="960x540", shutter=0.2),
         # mid-downstroke, banked towards the camera: the top of the spread
         # wings, the fingers and the tail fan read against the hills
         still=dict(flight="agility", scene="meadow", start=0.5, seconds=5.0, time=1.875,
@@ -74,7 +74,7 @@ SHOTS = {
     "swift": dict(
         flights={"agility": ("agility", 6.0), "free": ("free", 4.0)},
         clip=dict(flight="agility", scene="hills", start=0.5, seconds=4.0, slowmo=1.0,
-                  res="960x540"),
+                  res="960x540", shutter=0.2),
         # mid-downstroke in the slalom, banked towards the camera, tail fanned 1.8
         still=dict(flight="agility", scene="hills", start=0.5, seconds=5.0, time=1.465,
                    exact=True, camera="azimuth=70,elevation=-6,distance=1.5,look_sigma=0.05"),
@@ -206,7 +206,8 @@ def main(argv=None) -> int:
     if not args.media_only:
         blender = find_blender(args.blender, cache)
         script = REPO / "tools" / "blender" / "render_flight.py"
-        bl = [blender, "-b", "--factory-startup", "-P", script, "--"]
+        # --python-exit-code: a Python error in the script fails the run
+        bl = [blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P", script, "--"]
 
         def flight(model, fname):
             return work / model / f"{fname}.npz"
@@ -232,7 +233,7 @@ def main(argv=None) -> int:
             if not args.skip_clips and "clip" in kinds:
                 c = shot["clip"]
                 run(job(c, c["scene"], "--out", d / "clip", "--slowmo", c["slowmo"],
-                        "--res", c["res"]), log)
+                        "--res", c["res"], *(["--shutter", c["shutter"]] if "shutter" in c else [])), log)
             if not args.skip_stills:
                 for key, scene in (("still", shot["still"]["scene"]), ("studio", "studio")):
                     if key not in kinds:

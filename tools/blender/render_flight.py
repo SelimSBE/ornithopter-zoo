@@ -1636,7 +1636,7 @@ def encode_mp4(frames_dir: Path, pattern_files, out: Path, fps: float, res):
     enc.render.fps = int(round(fps))
     enc.render.fps_base = enc.render.fps / fps
     se = enc.sequence_editor_create()
-    strips = getattr(se, "strips", None) or se.sequences
+    strips = se.strips if hasattr(se, "strips") else se.sequences  # 4.4+ / older
     files = sorted(pattern_files)
     st = strips.new_image("frames", str(frames_dir / files[0]), channel=1, frame_start=1)
     for f in files[1:]:

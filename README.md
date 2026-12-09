@@ -19,8 +19,14 @@ to scale**: the smaller models are enlarged to stand beside the crow.*
 |---|---|
 | ![hummingbird in a garden](docs/media/render/hummingbird.png) <br> **hummingbird**, garden tour | ![dragonfly over a pond](docs/media/render/dragonfly.png) <br> **dragonfly**, pond patrol |
 
+![The four models in flight, rendered in Blender from their simulated trajectories](docs/media/render/hero.gif)
+
 Stroboscopic sequences: [crow banked turn](docs/media/render/crow_sequence.png),
-[swift slalom](docs/media/render/swift_sequence.png). How to render them
+[swift slalom](docs/media/render/swift_sequence.png). Clips:
+[crow](docs/media/render/crow.mp4), [swift](docs/media/render/swift.mp4),
+[dragonfly](docs/media/render/dragonfly.mp4),
+[hummingbird](docs/media/render/hummingbird.mp4) (MP4; GIF and WebP next to
+them; [all four](docs/media/render/hero.gif)). How to render them
 yourself (Blender 4.2 or newer, CC0 scenery from Poly Haven):
 [docs/rendering.md](docs/rendering.md).
 

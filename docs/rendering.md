@@ -144,9 +144,10 @@ four clips exist).
 
 Typical times on the development machine (Cycles CPU, 12 cores): a 1920x1080
 nature still 2.5 to 6 minutes (the garden is the slowest), a studio still
-about 1 minute, a 1280x720 garden or pond clip frame about 40 s, a 960x540
-meadow clip frame 3 to 4 minutes (the trees). A full run with clips takes
-many hours; run it overnight, or use `--kinds still,studio` first.
+about 1 minute, a 1280x720 garden or pond clip frame 35 to 60 s, a 960x540
+meadow clip frame about 35 s, a sequence still 6 to 8 minutes. A full run
+with clips takes about six hours; run it overnight, or use
+`--kinds still,studio` first.
 
 ## Rendering choices
 
