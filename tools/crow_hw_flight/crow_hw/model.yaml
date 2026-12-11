@@ -1,0 +1,85 @@
+name: crow_hw
+author: ornithopter-zoo contributors
+description: >
+  CANDIDATE model of the crow hardware as now designed (hardware/crow/,
+  rigid-wing version, about 750 g). Not part of the zoo: it lives under
+  tools/ so it is never scored or ranked. Values from hardware/crow/DESIGN.md
+  section 12 and hardware/crow/cad/params.py: semi-span 0.50 m, taper 0.8,
+  camber 6 deg, flap hinge 15 mm ahead of and 16 mm above the CG, tail
+  arm 0.30 m, fixed 34.9 deg stroke (35 here), no stroke offset or
+  differential stroke, no fold. The fixed 11.9 deg spar bend at 45 % of the
+  span is modelled as a hand swept back by 11.9 deg (wrist 0.45 with a
+  token 0.1 deg fold range that the controller never uses). f_max is the
+  drive's full-throttle rate (7.56 Hz); the 5.6 Hz firmware cap is applied
+  by the controller (tools/crow_hw_flight/controller.py).
+inspiration: the crow hardware design in hardware/crow/.
+
+mass: 0.75
+strips: 8
+
+body:
+  length: 0.45
+  radius: 0.055                 # 108 x 118 mm shell section (DESIGN.md 8, 12 row 14)
+  CdA: 0.0035                   # estimate for the larger shell (DESIGN.md 12 row 14: 0.003-0.004)
+
+aero:
+  CL_max: 1.8
+  CD_max: 3.0
+  CD0: 0.03
+
+wings:
+  - root: [0.015, 0.04, 0.016]
+    span: 0.50
+    chord: 0.22
+    taper: 0.8
+    planform: linear
+    stroke_plane_deg: 90
+    feather_neutral_deg: -84
+    flip_sharpness: 0.5
+    camber_deg: 6
+    feather_root_gain: 0.3      # passive blade twist: 0.375 .. 0.975 x 20 deg on blades 1-5
+    feather_tip_gain: 1.5       # (blades 6-8 do NOT feather on the hardware: see run_flight.py)
+    wrist: 0.45                 # the fixed spar bend ...
+    fold_max_deg: 0.1           # ... no fold (token range; the controller commands 0)
+    hand_sweep_deg: 11.9        # outer wing swept back by the bend
+
+limits:
+  f_max: 7.56                   # full throttle (drivetrain_td); firmware cap 5.6 in the controller
+  stroke_amp_max_deg: 35
+  stroke_amp_diff_max_deg: 0
+  stroke_offset_max_deg: 0
+  stroke_offset_diff_max_deg: 0
+  feather_amp_max_deg: 20
+  feather_amp_diff_max_deg: 0
+  feather_bias_max_deg: 20
+  feather_bias_diff_max_deg: 30
+
+defaults:
+  freq: 5.0
+  stroke_amp_deg: 35
+  feather_amp_deg: 20
+  feather_bias_deg: -10
+  elevator_deg: 7
+  tail_fan: 0.6
+
+tail:
+  h_area: 0.04
+  h_arm: 0.30
+  elevator_max_deg: 30
+  v_area: 0.02
+  v_arm: 0.25
+  rudder_max_deg: 30
+  fan_min: 0.6
+  fan_max: 1.4
+
+launch:
+  speed: 10.0
+  pitch_deg: 0.0
+
+cruise_speed: 10.0
+
+visual:
+  style: bionic_bird
+  colors: {body: "#bcc1c8", belly: "#a9b0ba", wing: "#c6ccd5cc", accent: "#45669e"}
+  accent: stripe
+  proportions: {feathers: 8, feather_width: 1.0, tail_feathers: 6, tail: 1.46}

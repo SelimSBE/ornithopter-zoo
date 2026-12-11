@@ -65,9 +65,18 @@ CAMBER_MAX_DEG = 10.0          # |camber_deg|: zero-lift angle shift of a ~9 % c
 PERMEABILITY_MAX = 0.8         # feather valves: open-valve normal-force loss
 TWIST_MAX_DEG = 30.0           # |twist_root_deg|, |twist_tip_deg|
 FEATHER_GAIN_RANGE = (0.0, 1.5)  # feather_root_gain, feather_tip_gain
+STROKE_DEVIATION_MAX_DEG = 40.0  # stroke_deviation_deg (peak-to-peak; insects > 25, Fry et al. 2005)
 WRIST_RANGE = (0.2, 0.8)       # wrist position, fraction of the span
 FOLD_MAX_DEG = 75.0            # fold_max_deg
 FOLD_RATE_MAX_DEG_S = 3000.0   # fold_rate_max_deg_s
+# General wrist (optional keys; docs/physics.md "Wrist geometry and fold
+# schedule"). The kinematics accept any fold angle; fold_max_deg above is the
+# fairness bound of model.yaml files, which a study may lift with
+# dataclasses.replace on the loaded spec.
+FOLD_AXIS_TILT_MAX_DEG = 90.0  # fold_axis_tilt_deg: 0 = sweep back in the wing plane, 90 = drop
+HAND_SWEEP_MAX_DEG = 45.0      # hand_sweep_deg: built-in rest sweep of the hand
+SHOULDER_SWEEP_MAX_DEG = 30.0  # |shoulder_sweep_deg|: whole wing turned about body z
+FOLD_PROFILES = ("cosine", "plateau", "table")
 FAN_RANGE = (0.5, 2.5)         # tail.fan_min >= 0.5, tail.fan_max <= 2.5
 # Structural mass floor: mass >= min_mass = sum over wings of area x areal
 # density of the surface type, + a fixed increment per mechanism (one table in
@@ -84,6 +93,13 @@ FAN_AREAL = 0.3                # ... + kg/m^2 of the extra fanned tail area
 # (on folding wings) the feather fields may only creep at these rates.
 GLIDE_FOLD_RATE_DEG_S = 20.0
 GLIDE_FEATHER_RATE_DEG_S = 30.0
+# Hinge springs (wings[i].spring; used by the unsteady aero model, see
+# docs/physics.md "Elastic recovery: the spring rule"). Each spring stores
+# 1/2 k (angle - rest)^2; the fraction `loss` of the energy put into it is lost
+# on every load-unload (1 - resilience) and the spring's mass, its largest
+# storable energy / SPRING_ENERGY_DENSITY, counts in min_mass.
+SPRING_LOSS_MIN = 0.05         # best biological spring (resilin) ~0.03, tendon ~0.07-0.1, + mounts
+SPRING_ENERGY_DENSITY = 1000.0  # J/kg of spring at the largest deflection the limits allow
 
 # Command fields that are angles: written as "<field>_deg" in YAML defaults.
 ANGLE_FIELDS = tuple(f for f in COMMAND_FIELDS if f not in ("freq", "tail_fan"))
@@ -99,6 +115,18 @@ class BodySpec:
     radius: float               # m, fuselage radius
     CdA: float                  # m^2, fuselage drag area (Cd * frontal area)
     inertia: tuple | None       # (Ixx, Iyy, Izz) kg m^2, or None to estimate
+
+
+@dataclass(frozen=True)
+class SpringSpec:
+    """Optional torsion springs of each wing of a pair (``wings[i].spring``):
+    about the flap (stroke) hinge and, optionally, about the feather axis.
+    Simulated by the unsteady aero model only."""
+    flap_stiffness: float = 0.0     # N m/rad, per wing, about the stroke axis
+    flap_rest_deg: float = 0.0      # stroke angle at which the flap spring is relaxed
+    feather_stiffness: float = 0.0  # N m/rad, per wing, about the feather axis
+    feather_rest_deg: float | None = None   # relaxed feather angle (None: feather_neutral_deg)
+    loss: float = SPRING_LOSS_MIN   # fraction of the stored energy lost per load-unload
 
 
 @dataclass(frozen=True)
@@ -120,13 +148,33 @@ class WingPairSpec:
     surface: str = "rigid"      # "rigid" | "membrane" | "feathered"
     camber_deg: float = 0.0     # zero-lift angle shift (membrane: towards the loaded side)
     permeability: float = 0.0   # feathered: normal-force loss when the valves are open
+    valve_from: float = 0.0     # feathered: valves only on strips outboard of this span fraction
     twist_root_deg: float = 0.0  # static feather angle added at the root ...
     twist_tip_deg: float = 0.0   # ... and at the tip (linear in between): washout < 0
     feather_root_gain: float = 1.0  # commanded feather amplitude x gain, root ...
     feather_tip_gain: float = 1.0   # ... and tip (linear in between)
+    stroke_deviation_deg: float = 0.0        # peak-to-peak deviation out of the stroke plane,
+    stroke_deviation_phase_deg: float = 0.0  # at twice the wingbeat frequency (0: "U", up at reversals)
+    feather_phase_deg: float = 0.0  # lead of the feather flip over the stroke (0: flip at reversal)
     wrist: float | None = None  # wrist joint, fraction of the span; None = no fold
     fold_max_deg: float = 0.0   # largest fold (hand swept back about the wrist)
     fold_rate_max_deg_s: float = 600.0   # fold speed limit
+    spring: SpringSpec | None = None     # hinge springs (unsteady aero model only)
+    # --- general wrist (all optional; the defaults are the fold above) ---------
+    fold_axis_tilt_deg: float = 0.0  # 0: the hand sweeps back in the wing plane (axis =
+                                     # wing normal); 90: it drops below the wing (axis =
+                                     # chord line); between: back and down
+    hand_sweep_deg: float = 0.0      # built-in rest sweep of the hand (in the wing plane)
+    fold_overlap: float = 1.0        # exposed hand area = 1 - fold_overlap (1 - cos fold)
+    fold_profile: str = "cosine"     # fold_stroke shape: "cosine" | "plateau" | "table"
+    fold_phase_deg: float = 0.0      # phase of the fold peak (0 = mid-upstroke)
+    fold_duty: float = 0.5           # "plateau": fraction of the beat folded (above half)
+    fold_sharpness: float = 4.0      # "plateau": tanh sharpness of the edges
+    fold_table: tuple | None = None  # "table": fold_stroke fraction (0..1) at equal phase
+                                     # steps over one beat, from the peak phase
+    # --- shoulder sweep (optional; the default 0 is the plain hinge) -----------
+    shoulder_sweep_deg: float = 0.0  # whole wing turned about the body z axis through its
+                                     # hinge: > 0 tips forward (a pitch-trim means)
 
     @property
     def area(self) -> float:
@@ -304,6 +352,36 @@ class ModelSpec:
         t = self.tail
         if t.fans:
             total += FAN_MASS + FAN_AREAL * t.h_area * (t.fan_max - t.fan_min)
+        return total + self.spring_mass
+
+    def spring_deflection_max(self, w: WingPairSpec) -> tuple[float, float]:
+        """Largest |stroke - flap rest| and |feather - feather rest| (rad) the
+        limits allow for wing pair ``w``: what its springs must survive."""
+        lim = self.limits
+        sp = w.spring
+        flap = (lim.stroke_amp_max_deg + lim.stroke_offset_max_deg
+                + 0.5 * (lim.stroke_amp_diff_max_deg + lim.stroke_offset_diff_max_deg)
+                + (0.5 * lim.fore_aft_amp_diff_max_deg if len(self.wings) == 2 else 0.0)
+                + abs(sp.flap_rest_deg if sp else 0.0))
+        rest = w.feather_neutral_deg if sp is None or sp.feather_rest_deg is None \
+            else sp.feather_rest_deg
+        feather = (lim.feather_amp_max_deg + lim.feather_bias_max_deg
+                   + 0.5 * (lim.feather_amp_diff_max_deg + lim.feather_bias_diff_max_deg)
+                   + abs(rest - w.feather_neutral_deg))
+        return math.radians(flap), math.radians(feather)
+
+    @property
+    def spring_mass(self) -> float:
+        """Mass of the declared hinge springs (kg, all wings): the largest
+        energy they can be made to store / SPRING_ENERGY_DENSITY."""
+        total = 0.0
+        for w in self.wings:
+            if w.spring is None:
+                continue
+            flap, feather = self.spring_deflection_max(w)
+            energy = 0.5 * (w.spring.flap_stiffness * flap ** 2
+                            + w.spring.feather_stiffness * feather ** 2)
+            total += 2.0 * energy / SPRING_ENERGY_DENSITY
         return total
 
     @property
@@ -467,11 +545,24 @@ def _parse_spec(data: Any, path: Path | None) -> ModelSpec:
             "root": _REQUIRED, "span": _REQUIRED, "chord": _REQUIRED, "taper": 1.0,
             "planform": "linear", "stroke_plane_deg": _REQUIRED, "phase_offset_deg": 0.0,
             "feather_neutral_deg": _REQUIRED, "flip_sharpness": 3.0, "CD0": None,
-            "surface": "rigid", "camber_deg": 0.0, "permeability": None,
+            "surface": "rigid", "camber_deg": 0.0, "permeability": None, "valve_from": 0.0,
             "twist_root_deg": 0.0, "twist_tip_deg": 0.0,
             "feather_root_gain": 1.0, "feather_tip_gain": 1.0,
+            "stroke_deviation_deg": 0.0, "stroke_deviation_phase_deg": 0.0,
+            "feather_phase_deg": 0.0,
             "wrist": None, "fold_max_deg": None, "fold_rate_max_deg_s": 600.0,
+            "spring": None,
+            "fold_axis_tilt_deg": 0.0, "hand_sweep_deg": 0.0, "fold_overlap": 1.0,
+            "fold_profile": "cosine", "fold_phase_deg": 0.0, "fold_duty": 0.5,
+            "fold_sharpness": 4.0, "fold_table": None, "shoulder_sweep_deg": 0.0,
         })
+        spring = None
+        if w["spring"] is not None:
+            s = _numbers(_section(w["spring"], f"{where}.spring", {
+                "flap_stiffness": 0.0, "flap_rest_deg": 0.0, "feather_stiffness": 0.0,
+                "feather_rest_deg": None, "loss": SPRING_LOSS_MIN}), f"{where}.spring")
+            spring = SpringSpec(**s)
+        w = {k: v for k, v in w.items() if k != "spring"}
         if w["planform"] not in ("linear", "elliptical"):
             raise SpecError(f"'{where}.planform' must be 'linear' or 'elliptical'")
         if w["surface"] not in SURFACES:
@@ -479,10 +570,19 @@ def _parse_spec(data: Any, path: Path | None) -> ModelSpec:
                             f"got {w['surface']!r}")
         if w["permeability"] is not None and w["surface"] != "feathered":
             raise SpecError(f"'{where}.permeability' only applies to surface: feathered")
+        if w["valve_from"] not in (0, 0.0) and w["surface"] != "feathered":
+            raise SpecError(f"'{where}.valve_from' only applies to surface: feathered")
         if (w["wrist"] is None) != (w["fold_max_deg"] is None):
             raise SpecError(f"'{where}': a folding wing needs both 'wrist' (fraction of the "
                             "span) and 'fold_max_deg'")
-        nums = _numbers(w, where, skip=("root", "planform", "surface"))
+        nums = _numbers(w, where, skip=("root", "planform", "surface", "fold_profile",
+                                        "fold_table"))
+        nums["fold_profile"] = str(w["fold_profile"])
+        if w["fold_table"] is not None:
+            if not isinstance(w["fold_table"], (list, tuple)):
+                raise SpecError(f"'{where}.fold_table' must be a list of numbers")
+            nums["fold_table"] = tuple(_num(v, f"{where}.fold_table[{i}]")
+                                       for i, v in enumerate(w["fold_table"]))
         nums["root"] = _vec(w["root"], 3, f"{where}.root")
         nums["planform"] = w["planform"]
         nums["surface"] = w["surface"]
@@ -490,7 +590,7 @@ def _parse_spec(data: Any, path: Path | None) -> ModelSpec:
             nums["permeability"] = 0.0
         if nums["fold_max_deg"] is None:
             nums["fold_max_deg"] = 0.0
-        wings.append(WingPairSpec(**nums))
+        wings.append(WingPairSpec(**nums, spring=spring))
 
     limit_fields = {name: f.default for name, f in LimitsSpec.__dataclass_fields__.items()}
     limit_fields.update(f_max=_REQUIRED, stroke_amp_max_deg=_REQUIRED)
@@ -622,6 +722,39 @@ def _parse_visual(data: Any, folder: Path | None) -> VisualSpec:
         accent=accent)
 
 
+def _validate_wrist_shape(w: WingPairSpec, where: str) -> None:
+    """Bounds of the optional wrist geometry and fold-schedule keys."""
+    general = {"fold_axis_tilt_deg": 0.0, "hand_sweep_deg": 0.0, "fold_overlap": 1.0,
+               "fold_profile": "cosine", "fold_phase_deg": 0.0, "fold_duty": 0.5,
+               "fold_sharpness": 4.0, "fold_table": None}
+    if w.wrist is None and any(getattr(w, k) != v for k, v in general.items()):
+        raise SpecError(f"'{where}': the wrist keys {sorted(general)} need a 'wrist'")
+    if not 0.0 <= w.fold_axis_tilt_deg <= FOLD_AXIS_TILT_MAX_DEG:
+        raise SpecError(f"'{where}.fold_axis_tilt_deg' must be in [0, "
+                        f"{FOLD_AXIS_TILT_MAX_DEG:g}], got {w.fold_axis_tilt_deg}")
+    if not 0.0 <= w.hand_sweep_deg <= HAND_SWEEP_MAX_DEG:
+        raise SpecError(f"'{where}.hand_sweep_deg' must be in [0, {HAND_SWEEP_MAX_DEG:g}], "
+                        f"got {w.hand_sweep_deg}")
+    if not 0.0 <= w.fold_overlap <= 1.0:
+        raise SpecError(f"'{where}.fold_overlap' must be in [0, 1], got {w.fold_overlap}")
+    if w.fold_profile not in FOLD_PROFILES:
+        raise SpecError(f"'{where}.fold_profile' must be one of {list(FOLD_PROFILES)}, "
+                        f"got {w.fold_profile!r}")
+    if abs(w.fold_phase_deg) > 180.0:
+        raise SpecError(f"'{where}.fold_phase_deg' must be within +/-180")
+    if not 0.05 <= w.fold_duty <= 0.95:
+        raise SpecError(f"'{where}.fold_duty' must be in [0.05, 0.95], got {w.fold_duty}")
+    if not 0.5 <= w.fold_sharpness <= 50.0:
+        raise SpecError(f"'{where}.fold_sharpness' must be in [0.5, 50], got {w.fold_sharpness}")
+    if (w.fold_profile == "table") != (w.fold_table is not None):
+        raise SpecError(f"'{where}': fold_profile 'table' needs a fold_table (and only it)")
+    if w.fold_table is not None:
+        if not 4 <= len(w.fold_table) <= 720:
+            raise SpecError(f"'{where}.fold_table' needs 4..720 values")
+        if not all(0.0 <= v <= 1.0 for v in w.fold_table):
+            raise SpecError(f"'{where}.fold_table' values are fractions of fold_stroke in [0, 1]")
+
+
 def _validate_mechanisms(w: WingPairSpec, where: str) -> None:
     """Bounds of the optional wing mechanisms of one wing pair."""
     if abs(w.camber_deg) > CAMBER_MAX_DEG:
@@ -633,9 +766,21 @@ def _validate_mechanisms(w: WingPairSpec, where: str) -> None:
     if not 0.0 <= w.permeability <= PERMEABILITY_MAX:
         raise SpecError(f"'{where}.permeability' must be in [0, {PERMEABILITY_MAX}], "
                         f"got {w.permeability}")
+    if not 0.0 <= w.valve_from <= 0.95:
+        raise SpecError(f"'{where}.valve_from' must be in [0, 0.95], got {w.valve_from}")
     for key in ("twist_root_deg", "twist_tip_deg"):
         if abs(getattr(w, key)) > TWIST_MAX_DEG:
             raise SpecError(f"'{where}.{key}' must be within +/-{TWIST_MAX_DEG:g} deg")
+    if not 0.0 <= w.stroke_deviation_deg <= STROKE_DEVIATION_MAX_DEG:
+        raise SpecError(f"'{where}.stroke_deviation_deg' (peak-to-peak) must be in "
+                        f"[0, {STROKE_DEVIATION_MAX_DEG:g}], got {w.stroke_deviation_deg}")
+    if abs(w.stroke_deviation_phase_deg) > 180.0:
+        raise SpecError(f"'{where}.stroke_deviation_phase_deg' must be within +/-180")
+    if abs(w.feather_phase_deg) > 90.0:
+        raise SpecError(f"'{where}.feather_phase_deg' must be within +/-90")
+    if abs(w.shoulder_sweep_deg) > SHOULDER_SWEEP_MAX_DEG:
+        raise SpecError(f"'{where}.shoulder_sweep_deg' must be within "
+                        f"+/-{SHOULDER_SWEEP_MAX_DEG:g}, got {w.shoulder_sweep_deg}")
     lo, hi = FEATHER_GAIN_RANGE
     for key in ("feather_root_gain", "feather_tip_gain"):
         if not lo <= getattr(w, key) <= hi:
@@ -652,6 +797,21 @@ def _validate_mechanisms(w: WingPairSpec, where: str) -> None:
     if not 0.0 < w.fold_rate_max_deg_s <= FOLD_RATE_MAX_DEG_S:
         raise SpecError(f"'{where}.fold_rate_max_deg_s' must be in (0, "
                         f"{FOLD_RATE_MAX_DEG_S:g}], got {w.fold_rate_max_deg_s}")
+    _validate_wrist_shape(w, where)
+    sp = w.spring
+    if sp is not None:
+        for key in ("flap_stiffness", "feather_stiffness"):
+            if getattr(sp, key) < 0.0:
+                raise SpecError(f"'{where}.spring.{key}' must be >= 0, got {getattr(sp, key)}")
+        if not SPRING_LOSS_MIN <= sp.loss <= 1.0:
+            raise SpecError(f"'{where}.spring.loss' (fraction of the stored energy lost per "
+                            f"load-unload) must be in [{SPRING_LOSS_MIN:g}, 1], got {sp.loss}")
+        if abs(sp.flap_rest_deg) > 90.0:
+            raise SpecError(f"'{where}.spring.flap_rest_deg' must be within +/-90, "
+                            f"got {sp.flap_rest_deg}")
+        if sp.feather_rest_deg is not None and abs(sp.feather_rest_deg) > 180.0:
+            raise SpecError(f"'{where}.spring.feather_rest_deg' must be within +/-180, "
+                            f"got {sp.feather_rest_deg}")
 
 
 def validate(spec: ModelSpec) -> None:
@@ -795,8 +955,8 @@ def validate(spec: ModelSpec) -> None:
         raise SpecError(
             f"mass {spec.mass * 1000:.4g} g is below the structural minimum "
             f"{spec.min_mass * 1000:.4g} g of its wings and mechanisms (wing area x areal "
-            "density of the surface type + fold joints, feather valves, tail fan; see "
-            "docs/physics.md)")
+            "density of the surface type + fold joints, feather valves, tail fan, hinge "
+            "springs; see docs/physics.md)")
 
     # --- launch, cruise speed, timing ---
     non_negative(spec.launch.speed, "launch.speed")

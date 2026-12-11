@@ -1,20 +1,21 @@
-"""Mid shell, lower half (belly / chest keel under the gearbox and the
-battery). Battery hatch on the underside."""
+"""Belly (mid shell, lower half), x -40 to 110 below the split line: ring
+lips into the nose and the battery hatch, the split lip up inside the canopy,
+the shoulder openings (notches open upwards), the arming-switch / charge-lead
+port on the left side. Hangs from the canopy on four M2 screws."""
 
 from .. import geom as G
-from ..util import box
-from ._shell import shell, shoulder_cut
+from ._shell import piece, screw_holes, shoulder_cut, switch_port
 
 META = dict(name="shell_mid_lower", material="LW-PLA", layer=0.2, walls=2, infill=0,
-            supports="none", qty=1, mirrored=False, time_class="L",
-            notes="Print rim-down.")
+            supports="tree, under the floor", qty=1, mirrored=False, time_class="L",
+            notes="Print floor-up, standing on the split lip (the STL is flipped); like the canopy, "
+                  "the floor is a shallow dome over the bed.")
 PRINT_ROT = (180, 0, 0)
 
 
 def make():
     x0, x1 = G.SHELL_SPLITS["mid"]
-    s = shell(x0, x1)
-    s = s - box(x0 - 1, x1 + 1, -80, 80, G.SHELL_SPLIT_Z, 90)
-    s = s - shoulder_cut()
-    s = s - box(-70.0, -10.0, -22.0, 22.0, -90, -30)           # battery hatch
+    s = piece(x0, x1, "lower", ring_fwd=True, ring_aft=True, split_lip=True)
+    s = s - shoulder_cut() - switch_port()
+    s = s - screw_holes("split") - screw_holes("nose") - screw_holes("tail")
     return s

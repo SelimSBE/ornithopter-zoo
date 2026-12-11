@@ -10,11 +10,12 @@ from .. import geom as G
 from .. import params as P
 from ..util import bd, box, cyl_x, cyl_z
 
-META = dict(name="tail_blade_root", material="PETG", layer=0.12, walls=3, infill=100,
+META = dict(name="tail_blade_root", material="PA-CF", layer=0.12, walls=3, infill=100,
             supports="none", qty=6, mirrored=False, time_class="S",
             notes="Print 7 (1 spare) flat.")
 PRINT_ROT = (0, 0, 0)
 T = 1.6                                     # thickness of each root in the stack
+ARM_W = 5.0                                 # root arm width in the blade plane (was 4.0: SF 1.66 < 2, STRUCTURAL.md)
 
 
 Z0 = P.TAIL_PIVOT_Z + 1.2                    # bottom of the lowest root (on the carriage floor)
@@ -24,7 +25,7 @@ def make():
     fx = G.FAN_PIVOT_X
     z0, z1 = Z0, Z0 + T
     r = cyl_z(z0, z1, fx, 0.0, 4.0)
-    r = r + box(fx - 24.0, fx, -2.0, 2.0, z0, z1)
+    r = r + box(fx - 24.0, fx, -ARM_W / 2, ARM_W / 2, z0, z1)
     r = r - cyl_z(z0 - 1, z1 + 1, fx, 0.0, 1.55)
     r = r - cyl_x(fx - 25.0, fx - 6.0, 0.0, (z0 + z1) / 2, 0.55)     # quill socket
     r = r - cyl_z(z0 - 1, z1 + 1, fx - G.FAN_PIN_R, 0.0, 0.5)        # follower pin 1 mm

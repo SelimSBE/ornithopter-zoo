@@ -21,6 +21,8 @@ def density(material: str) -> float:
 
 def mass_estimate(meta, volume, area):
     rho = density(meta["material"])
+    if meta.get("made", "print") in ("cut", "machined"):     # sheet or machined part: solid
+        return rho * volume / 1000.0, volume
     t = meta["walls"] * LINE_W
     v_shell = min(volume, area * t)
     v_ext = v_shell + meta["infill"] / 100.0 * max(volume - v_shell, 0.0)

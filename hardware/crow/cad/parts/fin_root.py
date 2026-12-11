@@ -17,7 +17,10 @@ def make():
     x = G.FIN_PIVOT_X
     tz = P.TAIL_PIVOT_Z
     z1 = tz - 10.5
-    f = box(x - 12.0, x + 6.0, -2.5, 2.5, z1 - 8.0, z1)
+    # front edge 5.5 mm ahead of the pivot (was 6: at rudder +/-15..30 deg its corners swung
+    # 0.45 mm into the rear wall of the carriage's rudder-servo pocket, cad/fit.py; the
+    # carriage also has a relief round the pivot, tail_carriage.py)
+    f = box(x - 12.0, x + 5.5, -2.5, 2.5, z1 - 8.0, z1)
     f = f + box(x - 2.0, x + 2.0, -2.5, 12.0, z1 - 3.0, z1)            # horn to the rudder servo
     f = f - cyl_z(z1 - 9.0, z1 + 1.0, x, 0.0, 1.05)                    # pivot rod
     f = f - cyl_x(x - 13.0, x + 7.0, 0.0, z1 - 6.0, 0.8)               # root chord rod

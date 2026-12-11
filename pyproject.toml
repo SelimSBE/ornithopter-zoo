@@ -37,7 +37,9 @@ dependencies = [
 render = ["imageio>=2.30"]
 # `ornizoo run --plot` draws trajectories with matplotlib.
 plot = ["matplotlib>=3.5"]
-test = ["pytest>=7"]
+# matplotlib: hardware/crow/cad/geom.py measures blade outlines with matplotlib.path,
+# and the hardware tests import it.
+test = ["pytest>=7", "matplotlib>=3.5"]
 # hardware/: parametric CAD of the physical models (python -m hardware.crow.cad.build)
 # and their drawings. Not needed by the simulator.
 hardware = ["build123d>=0.8", "matplotlib>=3.5"]
@@ -52,9 +54,15 @@ Leaderboards = "https://github.com/SelimSBE/ornithopter-zoo/blob/main/leaderboar
 ornizoo = "ornizoo.cli:main"
 
 [tool.setuptools]
-packages = ["ornizoo", "ornizoo.challenges"]
+packages = ["ornizoo", "ornizoo.challenges", "ornizoo.reference"]
+
+[tool.setuptools.package-data]
+"ornizoo.reference" = ["hover_reference.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # hardware/ is not an installed package; tests import it from the checkout.
 pythonpath = ["."]
+# Offline reference-solver checks that take minutes: `pytest -m slow` runs them.
+markers = ["slow: long offline reference-solver verification (deselected by default)"]
+addopts = "-m 'not slow'"

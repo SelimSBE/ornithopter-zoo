@@ -207,14 +207,16 @@ class AeroModel:
             p = 0.0
             if pair.surface == "feathered":
                 p = pair.permeability
-                clm *= 1.0 - VALVE_CL_LOSS * p
-                c0 += VALVE_CD0 * p
             elif pair.surface == "membrane":
                 c0 += MEMBRANE_CD0
             S = kin.n_strips
-            cl_max += [clm] * S
-            cd0 += [c0] * S
-            perm += [p] * S
+            # Valves on the strips whose centre lies outboard of valve_from
+            # (default 0: the whole wing), e.g. free outer feathers as slats.
+            valved = kin.strip_rho[w] >= pair.valve_from
+            p_s = np.where(valved, p, 0.0)
+            cl_max += list(clm * (1.0 - VALVE_CL_LOSS * p_s))
+            cd0 += list(c0 + VALVE_CD0 * p_s)
+            perm += list(p_s)
             camber += [math.radians(pair.camber_deg)] * S
             membrane += [pair.surface == "membrane"] * S
             chord += list(kin.strip_chord_len[w])
@@ -245,6 +247,9 @@ class AeroModel:
         self.opening = np.zeros(self.n)     # last valve openings (feathered strips)
         self.camber_now = np.where(self.membrane, 0.0, self.camber)  # current shift (rad)
         self.body_k = half_rho * spec.body.CdA
+        self.tail_downwash = 0.0            # see prepare(); wind_tunnel(tail_downwash=)
+        self.tail_downwash_model = None     # "momentum": set per control period by the sim
+        self.h_tail_pos = (np.array((-tail.h_arm, 0.0, 0.0)) if tail.h_area > 0 else None)
         self._sign = np.array([1.0, 1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 1.0, 1.0])
         self._wrench_cols = np.array([0, 1, 2, 3, 4, 5, 7, 8, 9])
 
@@ -300,6 +305,13 @@ class AeroModel:
         # Wrench rows (c, p x c) = (c, -(c x p)); the wing-force columns are
         # the v_i columns (c or n on wing rows, 0 on tail rows).
         wrench_map = v[..., self._wrench_cols] * self._sign
+        if self.tail_downwash and self.n_tail:
+            # Offline sensitivity only (default 0: the tail sees the free
+            # stream): the tail sees tail_downwash x the wings' induced
+            # velocity. Set after wrench_map, so the tail's force does not
+            # enter the momentum disc.
+            v[:, nw:N, 7:] = self.tail_downwash * c[:, nw:]
+            v[:, N + nw:, 7:] = self.tail_downwash * nn[:, nw:]
         return AeroPlan(v, wrench_map, np.concatenate((af, af), axis=1), v[..., 6])
 
     def wrench(self, plan: AeroPlan, step: int, x: np.ndarray, dt: float = 0.0):
@@ -406,6 +418,40 @@ def momentum_ratio(x: float, p: float) -> float:
     return u
 
 
+def wake_tail_factor(tail_pos, centre, air, v_ind, area: float, edge: float = 0.1) -> float:
+    """Multiple k of the wings' induced velocity seen at a tail point, from
+    a uniformly loaded actuator disc (offline option ``tail_downwash=
+    "momentum"``; the default model gives the tail the free stream).
+
+    The disc (area ``area``, radius R = sqrt(area / pi), centre ``centre``)
+    sheds its wake along e = (air + v_ind) / |air + v_ind| (body frame; ``air``
+    is the velocity of the air relative to the body at the CoM, ``v_ind`` the
+    induced velocity at the disc). On the wake axis the induced velocity grows
+    from its disc value to twice that far downstream:
+    g(xi) = 1 + xi / sqrt(xi^2 + R^2), xi the distance from the disc along e
+    (upstream, xi < 0, it decays). Downstream the slipstream contracts by
+    continuity to R_w = R sqrt(|air + v| / |air + g v|). A point at a radial
+    distance r from the axis gets k = g (1 - tanh((r - R_w) / (edge R))) / 2:
+    the full g inside the slipstream, nothing outside it.
+    """
+    air = np.asarray(air, float)
+    v = np.asarray(v_ind, float)
+    u0 = air + v
+    n0 = float(np.linalg.norm(u0))
+    if area <= 0.0 or n0 < 1e-9 or float(np.linalg.norm(v)) < 1e-9:
+        return 0.0
+    e = u0 / n0
+    R = math.sqrt(area / math.pi)
+    d = np.asarray(tail_pos, float) - np.asarray(centre, float)
+    xi = float(d @ e)
+    r = float(np.linalg.norm(d - xi * e))
+    g = 1.0 + xi / math.sqrt(xi * xi + R * R)
+    r_w = R
+    if xi > 0.0:
+        r_w = R * math.sqrt(n0 / max(float(np.linalg.norm(air + g * v)), 1e-9))
+    return float(g * 0.5 * (1.0 - math.tanh((r - r_w) / (edge * R))))
+
+
 class InducedFlow:
     """Uniform momentum-theory inflow over all wing strips (body frame).
 
@@ -474,7 +520,8 @@ class InducedFlow:
             self.r_span[p] = self.root_y[p] + float(np.mean(reach[idx]))
             self.phi_pp[p] = min(math.pi, 2.0 * a_half)
             self.u_flap[p] = 4.0 * freq * a_half * self.r_tip[p]
-            exposed = 1.0 - self.hand_area_frac[p] * (1.0 - float(np.mean(np.cos(fold[idx]))))
+            exposed = 1.0 - self.hand_area_frac[p] * (
+                1.0 - float(np.mean(kin.hand_area_factor(fold)[idx])))
             self.a_min[p] = self.plan_area[p] * exposed
         if dt is not None:
             self._a_c = 1.0 - math.exp(-dt * 2.0 * max(freq, CYCLE_F_MIN))

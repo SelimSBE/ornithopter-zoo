@@ -1,24 +1,23 @@
-"""Feather-blade clip for the 4 hand blades (5 mm hand spar). Each blade is
-a 50 um PET film vane on a 1 mm carbon quill; the clip turns freely on the
-spar and a music-wire spring sets its twist stiffness (DESIGN.md 6.4)."""
+"""Feather-blade clip of the first hand blade (blade 5, on the 6 mm swept hand spar
+just outboard of the splice), one per wing: it holds the blade at the mounting
+angle of params.WING_FEATHERS (tail stepped down 2 mm so the hand blades lie
+under the arm blades). The blade is a PET film vane on a carbon quill; the clip
+turns freely on the spar and a music-wire spring sets its twist stiffness
+(DESIGN.md 6.4). Blades 6-8 have no clip: their quills sit in the spar-end fitting."""
 
-from .. import geom as G
 from .. import params as P
-from ._clip import clip, placements_for
+from ._clip import clip_set, placements_set
 
-META = dict(name="blade_clip_hand", material="PETG", layer=0.12, walls=3, infill=100,
-            supports="none", qty=8, mirrored=False, time_class="S",
-            notes="8 per crow (4 per wing, same part both sides). Print 10 at once (1 spare).")
+META = dict(name="blade_clip_hand", material="PA-CF", layer=0.12, walls=3, infill=100,
+            supports="none", qty=2, mirrored=True, time_class="S", per_set=1,
+            notes="One clip per wing (left + mirrored right), printed flat on the bed; "
+                  "mark the blade number (5).")
 PRINT_ROT = (0, 0, 0)
 
 
-def radii():
-    return [b["clip_r"] for b in G.blades() if b["hand"]]
-
-
 def make():
-    return clip(radii()[0], P.HAND_SPAR[0])
+    return clip_set(True, P.HAND_SPAR[0])
 
 
 def placements():
-    return placements_for(radii())
+    return placements_set()

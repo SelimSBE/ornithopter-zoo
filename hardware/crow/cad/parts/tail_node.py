@@ -16,8 +16,10 @@ def make():
     kx0 = G.KEEL_X[0]
     tx, tz = P.TAIL_PIVOT_X, P.TAIL_PIVOT_Z
     kz = G.KEEL_Z
-    # sloped web from the keel socket down to the hinge lugs
-    web = prism([(kx0 + 16, kz + 6), (kx0 - 2, kz + 6), (tx + 2, tz + 8), (tx + 2, tz - 4),
+    # sloped web from the keel socket down to the hinge lugs' cross bar (x >= tx + 8): it
+    # used to reach tx + 2, through the tail carriage's hinge barrel and floor, which sweep
+    # within 6.3 mm of the pivot (1.5 mm overlap at every elevator angle, cad/fit.py)
+    web = prism([(kx0 + 16, kz + 6), (kx0 - 2, kz + 6), (tx + 8, tz + 8), (tx + 8, tz - 4),
                  (tx + 14, tz - 4), (kx0 + 16, kz - 10)], -1.5, 1.5, plane="XZ")
     n = web + cyl_x(kx0 - 2, kx0 + 16, 0.0, kz, 5.6)
     n = n - cyl_x(kx0 - 1, kx0 + 17, 0.0, kz, G.KEEL_D[0] / 2 + 0.05)  # socket over the keel tube

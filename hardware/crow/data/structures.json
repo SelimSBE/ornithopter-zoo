@@ -1,147 +1,182 @@
 {
  "arm_spar_root": {
-  "r_mm": 24.5,
-  "M_aero_Nm": 3.2066095624999997,
-  "M_inertia_Nm": 2.4679018703012368,
-  "Z_mm3": 34.36116964863836,
-  "stress_MPa": 165.14313950387026,
-  "SF": 2.4221411873463
+  "r_mm": 34.0,
+  "M_aero_Nm": 3.7672535,
+  "M_inertia_Nm": 3.3003881386698914,
+  "Z_mm3": 57.962384458731684,
+  "stress_MPa": 121.93497049283647,
+  "SF": 3.2804370918636465
  },
  "arm_spar_torsion": {
   "T_Nm": 0.651,
-  "tau_MPa": 9.472902212829611,
-  "SF": 21.112853854770115
+  "tau_MPa": 5.615711000153055,
+  "SF": 35.614368331017936
  },
- "hand_spar_wrist": {
+ "hand_spar_splice": {
   "M_aero_Nm": 1.2202,
-  "M_inertia_Nm": 0.7986847041059616,
-  "Z_mm3": 10.681415022205297,
-  "stress_MPa": 189.00910599475426,
-  "SF": 2.116300153343414
- },
- "wrist_cheek_bearing": {
-  "F_N": 201.88847041059614,
-  "pressure_MPa": 5.6080130669610035,
-  "SF": 3.5663254991019575
+  "M_inertia_Nm": 0.6237813603405232,
+  "Z_mm3": 17.016960206944713,
+  "stress_MPa": 108.36138404954278,
+  "SF": 3.691351891713751
  },
  "conrod": {
-  "F_peak_N": 346.19368342850044,
-  "M_wing_peak_Nm": 6.125406748448491,
+  "F_peak_N": 406.540634967498,
+  "M_wing_peak_Nm": 7.193160557658628,
   "sin_mu_min": 0.7077433288540719,
   "section_mm": [
    8.0,
    5.0
   ],
   "P_euler_N": 656.1509851139739,
-  "SF_buckling": 1.8953291655001818,
-  "tension_stress_MPa": 13.847747337140017
+  "SF_buckling": 1.613986225919167,
+  "tension_stress_MPa": 16.26162539869992
  },
  "crank_pin": {
-  "F_N": 346.19368342850044,
+  "F_N": 406.540634967498,
   "lever_mm": 3.0,
-  "stress_MPa": 391.811100336616,
-  "SF": 2.2970252737270194
+  "stress_MPa": 460.1098782065432,
+  "SF": 1.9560545048676181
  },
  "output_axle": {
-  "F_N": 460.04166222912636,
+  "F_N": 577.7916935874125,
   "lever_mm": 8.0,
-  "stress_MPa": 299.90053712682004,
-  "SF": 3.000994958603271
+  "stress_MPa": 376.66162324223785,
+  "SF": 2.3894125243048556
  },
  "hinge_stub": {
-  "F_N": 179.8303417142502,
+  "F_N": 210.003817483749,
   "lever_mm": 4.0,
-  "stress_MPa": 58.6155782179381,
-  "SF": 15.354279994538608
+  "stress_MPa": 68.45060223120763,
+  "SF": 13.14816773941657
  },
  "twist_springs": [
   {
    "blade": 0,
-   "gain": 0.3675,
-   "twist_amp_deg": 7.35,
+   "mount": "clip",
+   "gain": 0.375,
+   "twist_amp_deg": 7.499999999999999,
    "M_cruise_peak_Nm": 0.0192,
-   "k_Nmm_rad": 149.67060770764363,
-   "wire_d_mm": 1.0,
-   "coil_mean_d_mm": 10.0,
-   "coils": 2.0879182946221224,
-   "stress_at_1p5x_MPa": 322.6898302176796
+   "k_Nmm_rad": 146.67719555349075,
+   "wire_d_mm": 1.1,
+   "wire_d_strength_min_mm": 1.0,
+   "coil_mean_d_mm": 12.1,
+   "coils": 2.577939935196703,
+   "coil_length_mm": 3.9357339287163735,
+   "stop_deg": 11.249999999999998,
+   "stress_at_stop_MPa": 242.4416455429599,
+   "stress_at_1p5x_MPa": 242.4416455429599
   },
   {
    "blade": 1,
-   "gain": 0.5025,
-   "twist_amp_deg": 10.05,
+   "mount": "clip",
+   "gain": 0.5249999999999999,
+   "twist_amp_deg": 10.499999999999998,
    "M_cruise_peak_Nm": 0.0123,
-   "k_Nmm_rad": 70.12319283690672,
-   "wire_d_mm": 0.8,
-   "coil_mean_d_mm": 9.8,
-   "coils": 1.8626112077032566,
-   "stress_at_1p5x_MPa": 403.75619625625194
+   "k_Nmm_rad": 67.11791314389644,
+   "wire_d_mm": 0.9,
+   "wire_d_strength_min_mm": 0.8,
+   "coil_mean_d_mm": 11.9,
+   "coils": 2.5670519239452103,
+   "coil_length_mm": 3.2103467315506893,
+   "stop_deg": 15.749999999999996,
+   "stress_at_stop_MPa": 283.57088132126347,
+   "stress_at_1p5x_MPa": 283.57088132126347
   },
   {
    "blade": 2,
-   "gain": 0.6375,
-   "twist_amp_deg": 12.75,
+   "mount": "clip",
+   "gain": 0.675,
+   "twist_amp_deg": 13.5,
    "M_cruise_peak_Nm": 0.0103,
-   "k_Nmm_rad": 46.286002273313564,
-   "wire_d_mm": 0.7,
-   "coil_mean_d_mm": 9.7,
-   "coils": 1.671170555343228,
-   "stress_at_1p5x_MPa": 504.6928527760722
+   "k_Nmm_rad": 43.71455770257393,
+   "wire_d_mm": 0.9,
+   "wire_d_strength_min_mm": 0.8,
+   "coil_mean_d_mm": 11.9,
+   "coils": 3.9413682105511065,
+   "coil_length_mm": 4.447231389495996,
+   "stop_deg": 20.25,
+   "stress_at_stop_MPa": 237.4617949275621,
+   "stress_at_1p5x_MPa": 237.4617949275621
   },
   {
    "blade": 3,
-   "gain": 0.7725,
-   "twist_amp_deg": 15.45,
+   "mount": "clip",
+   "gain": 0.825,
+   "twist_amp_deg": 16.5,
    "M_cruise_peak_Nm": 0.0137,
-   "k_Nmm_rad": 50.805966299626405,
-   "wire_d_mm": 0.7,
-   "coil_mean_d_mm": 9.7,
-   "coils": 1.522494497349618,
-   "stress_at_1p5x_MPa": 671.290493498271
+   "k_Nmm_rad": 47.57285935328654,
+   "wire_d_mm": 0.9,
+   "wire_d_strength_min_mm": 0.8,
+   "coil_mean_d_mm": 11.9,
+   "coils": 3.6217114213742128,
+   "coil_length_mm": 4.159540279236792,
+   "stop_deg": 24.75,
+   "stress_at_stop_MPa": 315.84724179685446,
+   "stress_at_1p5x_MPa": 315.84724179685446
   },
   {
    "blade": 4,
-   "gain": 0.9225000000000001,
-   "twist_amp_deg": 18.450000000000003,
+   "mount": "clip",
+   "gain": 0.9749999999999999,
+   "twist_amp_deg": 19.499999999999996,
    "M_cruise_peak_Nm": 0.0219,
-   "k_Nmm_rad": 68.00962446268306,
-   "wire_d_mm": 0.8,
-   "coil_mean_d_mm": 6.8,
-   "coils": 2.7677743496574068,
-   "stress_at_1p5x_MPa": 718.8829835782046
+   "k_Nmm_rad": 64.34756776084632,
+   "wire_d_mm": 0.9,
+   "wire_d_strength_min_mm": 0.8,
+   "coil_mean_d_mm": 7.9,
+   "coils": 4.033302840795482,
+   "coil_length_mm": 4.529972556715934,
+   "stop_deg": 29.249999999999993,
+   "stress_at_stop_MPa": 504.89449601103,
+   "stress_at_1p5x_MPa": 504.89449601103
   },
   {
    "blade": 5,
-   "gain": 1.0875,
-   "twist_amp_deg": 21.75,
+   "mount": "socket",
+   "gain": 1.125,
+   "twist_amp_deg": 22.5,
    "M_cruise_peak_Nm": 0.0268,
-   "k_Nmm_rad": 70.5989375149704,
-   "wire_d_mm": 0.8,
-   "coil_mean_d_mm": 6.8,
-   "coils": 2.666262421835061,
-   "stress_at_1p5x_MPa": 879.7289479404513
+   "k_Nmm_rad": 68.24563959780473,
+   "wire_d_mm": null,
+   "wire_d_strength_min_mm": null,
+   "coil_mean_d_mm": null,
+   "coils": null,
+   "coil_length_mm": null,
+   "stop_deg": null,
+   "stress_at_stop_MPa": null,
+   "stress_at_1p5x_MPa": null
   },
   {
    "blade": 6,
-   "gain": 1.2525,
-   "twist_amp_deg": 25.049999999999997,
+   "mount": "socket",
+   "gain": 1.275,
+   "twist_amp_deg": 25.5,
    "M_cruise_peak_Nm": 0.0303,
-   "k_Nmm_rad": 69.30387701582414,
-   "wire_d_mm": 0.8,
-   "coil_mean_d_mm": 6.8,
-   "coils": 2.716086057850232,
-   "stress_at_1p5x_MPa": 994.6189224849135
+   "k_Nmm_rad": 68.08086742142723,
+   "wire_d_mm": null,
+   "wire_d_strength_min_mm": null,
+   "coil_mean_d_mm": null,
+   "coils": null,
+   "coil_length_mm": null,
+   "stop_deg": null,
+   "stress_at_stop_MPa": null,
+   "stress_at_1p5x_MPa": null
   },
   {
    "blade": 7,
-   "gain": 1.4175,
-   "twist_amp_deg": 28.35,
+   "mount": "socket",
+   "gain": 1.425,
+   "twist_amp_deg": 28.500000000000004,
    "M_cruise_peak_Nm": 0.0322,
-   "k_Nmm_rad": 65.07668784201942,
-   "wire_d_mm": 0.9,
-   "coil_mean_d_mm": 6.9,
-   "coils": 4.56610114902882,
-   "stress_at_1p5x_MPa": 742.356290938592
+   "k_Nmm_rad": 64.73417895864038,
+   "wire_d_mm": null,
+   "wire_d_strength_min_mm": null,
+   "coil_mean_d_mm": null,
+   "coils": null,
+   "coil_length_mm": null,
+   "stop_deg": null,
+   "stress_at_stop_MPa": null,
+   "stress_at_1p5x_MPa": null
   }
  ],
  "allowables_MPa": {

@@ -100,33 +100,6 @@ def crank_angle_level(descending: bool = True) -> float:
     return math.degrees(t)
 
 
-FOLD_ANCHOR = (31.0, -3.0)     # (y, z) where the fold-cable housing is anchored (front-plate tab)
-
-
-def fold_lead_deg() -> float:
-    """Angle (deg) by which the fold eccentric pin must lead the crank pin
-    on the left output gear so that the cable pull (distance eccentric ->
-    housing anchor) peaks at simulator phase ph = 0 (mid-upstroke), where
-    the simulator's fold_stroke term (1 + cos ph)/2 peaks."""
-    O = np.array([P.OUT_GEAR_Y, P.CRANK_Z])
-    away = O - np.array(FOLD_ANCHOR)
-    alpha = math.degrees(math.atan2(away[1], away[0]))        # eccentric direction at max pull
-    theta_ph0 = summary()["phase_theta0_deg"]                 # crank angle at ph = 0
-    return (alpha - theta_ph0) % 360.0
-
-
-def fold_profile(ph):
-    """Hand fold (deg) produced by the eccentric + cable + horn at phase ph,
-    exact geometry (cable stays parallel to itself); compare 15 + 15 cos ph."""
-    O = np.array([P.OUT_GEAR_Y, P.CRANK_Z])
-    T = np.array(FOLD_ANCHOR)
-    th = np.radians(np.asarray(ph, float) + summary()["phase_theta0_deg"] + fold_lead_deg())
-    E = O[:, None] + P.FOLD_ECC * np.vstack([np.cos(th), np.sin(th)])
-    L = np.hypot(*(E - T[:, None]))
-    pull = L - L.min()
-    return np.degrees(pull / P.WRIST_HORN_R)
-
-
 def sim_phase_to_crank(ph):
     """Crank angle for simulator phase ph (phi_sim = A sin ph): theta = ph + theta0."""
     s = summary()

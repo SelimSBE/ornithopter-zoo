@@ -1,0 +1,1641 @@
+{
+ "margin_mm": 1.5,
+ "report_range_mm": 7.5,
+ "crank_step_deg": 5.0,
+ "incidence_deg": [
+  -20.0,
+  -10.0,
+  0.0,
+  10.0,
+  20.0
+ ],
+ "elevator_deg": [
+  -30.0,
+  -25.0,
+  -20.0,
+  -15.0,
+  -10.0,
+  -5.0,
+  0.0,
+  5.0,
+  10.0,
+  15.0,
+  20.0,
+  25.0,
+  30.0
+ ],
+ "rudder_deg": [
+  -30.0,
+  -15.0,
+  0.0,
+  15.0,
+  30.0
+ ],
+ "fan": [
+  0.6,
+  1.0,
+  1.4
+ ],
+ "sample_bound_mm": 0.35,
+ "press_tol_mm": 0.06,
+ "source_key": "85781997771d22e8",
+ "shell": [
+  {
+   "part": "blade 0 R",
+   "name": "blade 0",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 0.45,
+   "at_mm": [
+    49.9,
+    -53.9,
+    -1.2
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "film",
+   "allowed_contact": "film contact allowed (owner's rule: feathers may touch, as a bird's do): flexible PET film, 0.45 mm (bound) > -1 mm",
+   "ok": true
+  },
+  {
+   "part": "blade 0 L",
+   "name": "blade 0",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 0.46,
+   "at_mm": [
+    49.9,
+    53.9,
+    -1.2
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "film",
+   "allowed_contact": "film contact allowed (owner's rule: feathers may touch, as a bird's do): flexible PET film, 0.46 mm (bound) > -1 mm",
+   "ok": true
+  },
+  {
+   "part": "avionics_deck",
+   "name": "avionics_deck",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 1.65,
+   "at_mm": [
+    -55.5,
+    -2.9,
+    43.2
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "stub_boss_front R",
+   "name": "stub_boss_front",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 1.68,
+   "at_mm": [
+    108.0,
+    -45.9,
+    21.2
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "stub_boss_front L",
+   "name": "stub_boss_front",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 1.69,
+   "at_mm": [
+    108.0,
+    45.9,
+    21.2
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_node",
+   "name": "tail_node",
+   "category": "pass",
+   "opening": "tail opening",
+   "clearance_mm": 1.75,
+   "at_mm": [
+    -82.0,
+    -1.5,
+    44.0
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "pitot probe",
+   "name": "pitot probe",
+   "category": "pass",
+   "opening": "nose port",
+   "clearance_mm": 1.75,
+   "at_mm": [
+    225.1,
+    0.7,
+    17.3
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "shoulder_front_frame R",
+   "name": "shoulder_front_frame",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 1.76,
+   "at_mm": [
+    101.0,
+    -48.7,
+    22.3
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_horn L",
+   "name": "spar_horn",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 1.82,
+   "at_mm": [
+    78.3,
+    49.0,
+    -10.9
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_horn R",
+   "name": "spar_horn",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 1.82,
+   "at_mm": [
+    78.3,
+    -49.0,
+    -10.9
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "gearbox_front_plate",
+   "name": "gearbox_front_plate",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 1.94,
+   "at_mm": [
+    24.0,
+    48.7,
+    22.3
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "yoke L",
+   "name": "yoke",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 2.06,
+   "at_mm": [
+    51.0,
+    51.8,
+    2.1
+   ],
+   "at_state": {
+    "theta": 195.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "yoke R",
+   "name": "yoke",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 2.25,
+   "at_mm": [
+    38.5,
+    -47.7,
+    22.3
+   ],
+   "at_state": {
+    "theta": 135.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "GPS",
+   "name": "GPS",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 2.65,
+   "at_mm": [
+    -10.0,
+    -5.5,
+    43.5
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "conrod R",
+   "name": "conrod",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 2.95,
+   "at_mm": [
+    51.5,
+    -40.2,
+    -43.0
+   ],
+   "at_state": {
+    "theta": 325.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "conrod L",
+   "name": "conrod",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 3.04,
+   "at_mm": [
+    45.0,
+    39.0,
+    -44.7
+   ],
+   "at_state": {
+    "theta": 320.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "stub_boss_rear L",
+   "name": "stub_boss_rear",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 3.25,
+   "at_mm": [
+    26.5,
+    44.5,
+    29.0
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "stub_boss_rear R",
+   "name": "stub_boss_rear",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 3.25,
+   "at_mm": [
+    26.5,
+    -44.5,
+    29.0
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "incidence servo L",
+   "name": "incidence servo",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 3.38,
+   "at_mm": [
+    52.0,
+    51.5,
+    2.9
+   ],
+   "at_state": {
+    "theta": 0.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "incidence servo R",
+   "name": "incidence servo",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 3.38,
+   "at_mm": [
+    52.0,
+    -51.5,
+    2.9
+   ],
+   "at_state": {
+    "theta": 0.0
+   },
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "fan servo",
+   "name": "fan servo",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 3.8,
+   "at_mm": [
+    -113.9,
+    -8.0,
+    24.7
+   ],
+   "at_state": {
+    "elev": -30.0
+   },
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "battery",
+   "name": "battery",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 4.03,
+   "at_mm": [
+    -105.0,
+    12.0,
+    -23.6
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_carriage",
+   "name": "tail_carriage",
+   "category": "pass",
+   "opening": "tail opening",
+   "clearance_mm": 4.09,
+   "at_mm": [
+    -114.3,
+    7.0,
+    -25.0
+   ],
+   "at_state": {
+    "elev": 30.0
+   },
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "rudder servo",
+   "name": "rudder servo",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 4.31,
+   "at_mm": [
+    -114.3,
+    5.5,
+    -25.0
+   ],
+   "at_state": {
+    "elev": 30.0
+   },
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hinge stub (front) L",
+   "name": "hinge stub (front)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 4.6,
+   "at_mm": [
+    108.0,
+    42.5,
+    20.4
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hinge stub (front) R",
+   "name": "hinge stub (front)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 4.6,
+   "at_mm": [
+    108.0,
+    -42.5,
+    20.4
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "gear_output L",
+   "name": "gear_output",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 4.61,
+   "at_mm": [
+    39.0,
+    38.0,
+    -43.5
+   ],
+   "at_state": {
+    "theta": 200.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "gear_output R",
+   "name": "gear_output",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 4.61,
+   "at_mm": [
+    39.0,
+    -38.2,
+    -43.3
+   ],
+   "at_state": {
+    "theta": 175.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "gearbox_rear_plate",
+   "name": "gearbox_rear_plate",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 5.41,
+   "at_mm": [
+    8.5,
+    0.0,
+    44.5
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "cartridge_cap L",
+   "name": "cartridge_cap",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 6.52,
+   "at_mm": [
+    89.5,
+    47.8,
+    15.3
+   ],
+   "at_state": {
+    "theta": 270.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "cartridge_cap R",
+   "name": "cartridge_cap",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": 6.52,
+   "at_mm": [
+    89.5,
+    -47.8,
+    15.2
+   ],
+   "at_state": {
+    "theta": 270.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "glide-lock servo L",
+   "name": "glide-lock servo",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 7.34,
+   "at_mm": [
+    9.5,
+    12.0,
+    -47.0
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hinge stub (rear) L",
+   "name": "hinge stub (rear)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 7.75,
+   "at_mm": [
+    38.6,
+    42.4,
+    20.7
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hinge stub (rear) R",
+   "name": "hinge stub (rear)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 7.75,
+   "at_mm": [
+    38.6,
+    -42.4,
+    20.7
+   ],
+   "at_state": {},
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "covert L",
+   "name": "covert",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 7.75,
+   "at_mm": [
+    55.6,
+    60.3,
+    -2.7
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "covert R",
+   "name": "covert",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 7.75,
+   "at_mm": [
+    55.6,
+    -60.3,
+    -2.7
+   ],
+   "at_state": {
+    "theta": 90.0,
+    "inc": 20.0
+   },
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "crank pin R",
+   "name": "crank pin",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": 8.2,
+   "at_mm": [
+    51.5,
+    -31.9,
+    -42.6
+   ],
+   "at_state": {
+    "theta": 310.0
+   },
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "fin",
+   "name": "fin",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": 8.9,
+   "at_mm": [
+    -121.2,
+    0.0,
+    -30.7
+   ],
+   "at_state": {
+    "elev": 30.0,
+    "rud": 0.0
+   },
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "gear_stage1 L",
+   "name": "gear_stage1",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_splice L",
+   "name": "spar_splice",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_splice R",
+   "name": "spar_splice",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_end_fitting L",
+   "name": "spar_end_fitting",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "spar_end_fitting R",
+   "name": "spar_end_fitting",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade_clip_arm L",
+   "name": "blade_clip_arm",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade_clip_arm R",
+   "name": "blade_clip_arm",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade_clip_hand L",
+   "name": "blade_clip_hand",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade_clip_hand R",
+   "name": "blade_clip_hand",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "le_panel_arm L",
+   "name": "le_panel_arm",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "le_panel_arm R",
+   "name": "le_panel_arm",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "le_panel_hand L",
+   "name": "le_panel_hand",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "le_panel_hand R",
+   "name": "le_panel_hand",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_fan_slider",
+   "name": "tail_fan_slider",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root R #1",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root #2",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root #3",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root #4",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root #5",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail_blade_root L #6",
+   "name": "tail_blade_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "fin_root",
+   "name": "fin_root",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "tail",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "motor R",
+   "name": "motor",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "motor pinion R",
+   "name": "motor pinion",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "intermediate shaft (DD) L",
+   "name": "intermediate shaft (DD)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "clutch stack (e-clip, disc springs, DD washer, fibre washer) L",
+   "name": "clutch stack (e-clip, disc springs, DD washer, fibre washer)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "clutch stack (e-clip, disc springs, DD washer, fibre washer) L",
+   "name": "clutch stack (e-clip, disc springs, DD washer, fibre washer)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "stage-2 pinion L",
+   "name": "stage-2 pinion",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "output axle (fixed) L",
+   "name": "output axle (fixed)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "crank pin L",
+   "name": "crank pin",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "output axle (fixed) R",
+   "name": "output axle (fixed)",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "glide-lock pin L",
+   "name": "glide-lock pin",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "flap-spring coil",
+   "name": "flap-spring coil",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "flap-spring tube rod L",
+   "name": "flap-spring tube rod",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "flap-spring inner rod R",
+   "name": "flap-spring inner rod",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "keel tube",
+   "name": "keel tube",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "battery lead keep-out",
+   "name": "battery lead keep-out",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "flight controller",
+   "name": "flight controller",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "ESC L",
+   "name": "ESC",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "BEC R",
+   "name": "BEC",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "receiver R",
+   "name": "receiver",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "airspeed sensor L",
+   "name": "airspeed sensor",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "elevator servo L",
+   "name": "elevator servo",
+   "category": "enclosed",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "body",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "arm spar L",
+   "name": "arm spar",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "arm spar R",
+   "name": "arm spar",
+   "category": "pass",
+   "opening": "shoulder opening",
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "wing",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hand spar L",
+   "name": "hand spar",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "hand spar R",
+   "name": "hand spar",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 6 L",
+   "name": "quill 6",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 6 R",
+   "name": "quill 6",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 7 L",
+   "name": "quill 7",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 7 R",
+   "name": "quill 7",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 8 L",
+   "name": "quill 8",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "quill 8 R",
+   "name": "quill 8",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "hand",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 1 L",
+   "name": "blade 1",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 1 R",
+   "name": "blade 1",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 2 L",
+   "name": "blade 2",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 2 R",
+   "name": "blade 2",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 3 L",
+   "name": "blade 3",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 3 R",
+   "name": "blade 3",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 4 L",
+   "name": "blade 4",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 4 R",
+   "name": "blade 4",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 5 L",
+   "name": "blade 5",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 5 R",
+   "name": "blade 5",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 6 L",
+   "name": "blade 6",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 6 R",
+   "name": "blade 6",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 7 L",
+   "name": "blade 7",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "blade 7 R",
+   "name": "blade 7",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 0 R",
+   "name": "tail blade 0",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 1 R",
+   "name": "tail blade 1",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 2 R",
+   "name": "tail blade 2",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 3 L",
+   "name": "tail blade 3",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 4 L",
+   "name": "tail blade 4",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  },
+  {
+   "part": "tail blade 5 L",
+   "name": "tail blade 5",
+   "category": "external",
+   "opening": null,
+   "clearance_mm": null,
+   "at_mm": null,
+   "at_state": null,
+   "kind": "film",
+   "allowed_contact": null,
+   "ok": true
+  }
+ ],
+ "interferences": [],
+ "allowed_overlaps": [
+  {
+   "a": "gear_output L",
+   "b": "gear_output R",
+   "depth_mm": 0.99,
+   "at_mm": [
+    30.8,
+    1.0,
+    -28.8
+   ],
+   "at_state": {
+    "theta": 245.0,
+    "inc": 0.0,
+    "elev": 0.0,
+    "rud": 0.0,
+    "fan": 1.0
+   },
+   "reason": "the two output gears mesh (teeth interleave)"
+  },
+  {
+   "a": "gear_output L",
+   "b": "stage-2 pinion L",
+   "depth_mm": 2.0,
+   "at_mm": [
+    29.0,
+    11.7,
+    -9.5
+   ],
+   "at_state": {
+    "theta": 80.0,
+    "inc": 0.0,
+    "elev": 0.0,
+    "rud": 0.0,
+    "fan": 1.0
+   },
+   "reason": "gear mesh: the pinion stand-in is its tip-circle cylinder"
+  },
+  {
+   "a": "gear_stage1 L",
+   "b": "motor pinion R",
+   "depth_mm": 0.97,
+   "at_mm": [
+    14.5,
+    -9.0,
+    11.0
+   ],
+   "at_state": {
+    "theta": 11.3,
+    "inc": 0.0,
+    "elev": 0.0,
+    "rud": 0.0,
+    "fan": 1.0
+   },
+   "reason": "gear mesh: the pinion stand-in is its tip-circle cylinder"
+  }
+ ],
+ "all_enclosed_ok": true,
+ "all_pass_through_ok": true,
+ "all_external_ok": true,
+ "body_drag": {
+  "cd_frontal": 0.398,
+  "frontal_area_mm2": 10502.0,
+  "frontal_before_mm2": 9148.0,
+  "frontal_change_rel": 0.148,
+  "CdA_m2": 0.004179,
+  "cruise_v": 10.0,
+  "P_body_air_W": 2.559,
+  "P_body_air_before_W": 2.229,
+  "battery_per_air_W": 1.871,
+  "dP_battery_W": 0.618,
+  "dP_battery_rel": 0.0198,
+  "endurance_before_min": 8.83,
+  "endurance_min": 8.68
+ },
+ "seconds": 1203.9
+}

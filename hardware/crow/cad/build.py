@@ -102,6 +102,8 @@ def watertight(tris, tol=1e-4):
 
 
 def instances(mod, shape):
+    if hasattr(mod, "make_right") and not hasattr(mod, "placements"):
+        return [shape, mod.make_right()]
     if hasattr(mod, "placements"):
         return [f(shape) for f in mod.placements()]
     out = [shape]
@@ -136,19 +138,33 @@ def build(names=None, assembly=True, verbose=True):
         stl = PRINT / f"{name}.stl"
         bd.export_stl(posed, str(stl), tolerance=0.02, angular_tolerance=0.2)
         tight, n_tri, bad = watertight(read_stl(stl))
-        if meta.get("mirrored"):
-            bd.export_stl(mirror_y(posed), str(PRINT / f"{name}_R.stl"), tolerance=0.02,
+        right = None
+        if hasattr(mod, "make_right"):
+            # a right-hand part that is not the left's mirror image (staggered drive: the right
+            # yoke); laid on the bed as the mirror of the left's print pose
+            right = mod.make_right()
+            posed_r = mirror_y(print_pose(mirror_y(right), getattr(mod, "PRINT_ROT", None)))
+        elif meta.get("mirrored"):
+            posed_r = mirror_y(posed)
+        if meta.get("mirrored") or right is not None:
+            bd.export_stl(posed_r, str(PRINT / f"{name}_R.stl"), tolerance=0.02,
                           angular_tolerance=0.2)
             tight_r, _, _ = watertight(read_stl(PRINT / f"{name}_R.stl"))
             tight = tight and tight_r
         bd.export_step(shape, str(STEP / f"{name}.step"))
         mass, v_ext = mass_estimate(meta, vol, area)
         hours, tclass = print_hours(meta, vol, area)
+        mass_total = mass * meta["qty"]
+        mass_r = None
+        if right is not None:
+            mass_r = mass_estimate(meta, right.volume, right.area)[0]
+            mass_total = mass * (meta["qty"] - 1) + mass_r
         report[name] = {
             **{k: meta[k] for k in ("material", "layer", "walls", "infill", "supports", "qty",
                                     "mirrored", "notes")},
             "volume_mm3": round(vol, 1), "area_mm2": round(area, 1),
-            "mass_g_each": round(mass, 2), "mass_g_total": round(mass * meta["qty"], 2),
+            "mass_g_each": round(mass, 2), "mass_g_total": round(mass_total, 2),
+            **({"mass_g_right": round(mass_r, 2)} if mass_r is not None else {}),
             "print_h_each_est": round(hours, 2),
             "time_class": tclass,
             "bbox_assembly_mm": [round(float(v), 1) for v in (*blo, *bhi)],
@@ -156,7 +172,7 @@ def build(names=None, assembly=True, verbose=True):
             "print_dims_mm": [round(d, 1) for d in dims],
             "fits_bed": ok, "bed_placement": how,
             "watertight": tight, "triangles": n_tri, "valid_brep": bool(shape.is_valid),
-            "solids": len(shape.solids()),
+            "solids": len(shape.solids()), "per_set": meta.get("per_set", 1),
         }
         if verbose:
             r = report[name]

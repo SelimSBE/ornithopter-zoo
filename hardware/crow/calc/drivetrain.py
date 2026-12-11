@@ -1,4 +1,5 @@
-"""Flap drivetrain: crank torque over a wingbeat, motor operating point,
+"""Flap drivetrain (constant crank speed; the flap rate and power the drive really
+delivers are in calc/drivetrain_td.py): crank torque over a wingbeat, motor operating point,
 battery current and endurance, gear tooth stresses.
 
 Inputs:
@@ -45,7 +46,9 @@ ALLOW_MPA = {  # tooth-root bending fatigue allowables at ~1e6 cycles (~20 h of 
     "PA-CF (printed, 100 %)": 20.0,
     "PETG (printed, 100 %)": 12.0,
 }
-I_LIMIT_A = 20.0          # ESC / FC current limit (protects gears and motor)
+I_LIMIT_A = P.ESC_I_LIMIT_A   # ESC current limit (protects gears and motor; was 20 A)
+BARTH_A = 3.05            # Barth velocity factor Kv = (A + v) / A: 3.05 = cast/moulded profile (Shigley,
+                          # memory_shigley); the conservative value for moulded or printed plastic gears
 AVIONICS_A = 0.35         # FC + Rx + GPS + airspeed at 7.4 V (estimate)
 SERVO_A_CRUISE = 0.35     # 5 servos, light cruise activity (estimate)
 
@@ -59,7 +62,7 @@ def wing_inertia():
     return massbudget.wing_inertia_kg_m2()
 
 
-def crank_torque_cycle(freq=None, inertia=None, spring_k=0.0, n=720):
+def crank_torque_cycle(freq=None, inertia=None, spring_k=0.0, n=720, spring_fn=None):
     """Crank torque (N m, both wings) over one crank turn at constant speed,
     from the simulator's cruise moments. Returns a dict of arrays."""
     cyc = _load("cruise_cycle.json")
@@ -81,7 +84,8 @@ def crank_torque_cycle(freq=None, inertia=None, spring_k=0.0, n=720):
     d1 = np.gradient(phi, th)
     d2 = np.gradient(d1, th)
     w = 2 * math.pi * f
-    M_wing = M_aero + I * d2 * w * w + spring_k * phi          # moment the drive applies, per wing
+    M_spring = spring_fn(phi) if spring_fn is not None else -spring_k * phi
+    M_wing = M_aero + I * d2 * w * w - M_spring                 # moment the drive applies, per wing
     T = 2.0 * M_wing * d1 / (P.LINKAGE_EFF if True else 1.0)
     return {"theta": th, "phi": phi, "dphi": d1, "M_aero": M_aero, "M_wing": M_wing, "T_crank": T,
             "mu": mu, "freq": f, "omega_crank": w, "inertia": I}
@@ -108,7 +112,7 @@ def speed_ripple(T_crank, theta, omega, inertia_total):
 
 
 def lewis(Ft, m, face, z, v):
-    Kv = (3.05 + v) / 3.05
+    Kv = (BARTH_A + v) / BARTH_A
     return Ft * Kv / (face * m * LEWIS_Y[z])
 
 
@@ -149,12 +153,13 @@ def analyse(verbose=False) -> dict:
            "motor_kv": P.MOTOR_KV, "motor_kt_Nm_A": P.MOTOR_KT, "current_limit_A": I_LIMIT_A}
     # --- cruise wingbeat, with and without the wing inertia, with the optional spring
     cases = {}
+    from . import flapspring
     for label, inertia, k in (("cruise, massless wing (= sim)", 0.0, 0.0),
-                              ("cruise, real wing inertia", I_w, 0.0),
-                              ("cruise, inertia + resonant spring", I_w, None)):
+                              ("cruise, real wing inertia, no spring", I_w, 0.0),
+                              ("cruise, real wing inertia + flap spring (design)", I_w, None)):
         f = _load("cruise_cycle.json")["freq_mean_Hz"]
-        kk = I_w * (2 * math.pi * f) ** 2 if k is None else k
-        c = crank_torque_cycle(inertia=inertia, spring_k=kk)
+        kk = flapspring.k_equivalent() if k is None else k
+        c = crank_torque_cycle(inertia=inertia, spring_k=kk, spring_fn=flapspring.moment if k is None else None)
         m = motor_point(c["T_crank"], c["omega_crank"])
         P_mech = c["T_crank"] * c["omega_crank"]
         P_batt = m["P_motor_in"] / P.ESC_EFF
@@ -169,22 +174,24 @@ def analyse(verbose=False) -> dict:
             "motor_current_mean_A": float(m["I"].mean()),
             "battery_power_mean_W": float(P_batt.mean()),
             "battery_current_mean_A": float(P_batt.mean() / P.BATTERY_V_NOM),
-            "duty_at_7v4": float(np.max(m["duty"])),
+            "duty_at_nominal_V": float(np.max(m["duty"])),
             "speed_ripple_rel": ripple,
             "conrod_force_peak_N": float(np.max(np.abs(c["M_wing"]) / (P.ROCKER_R * 1e-3 * np.sin(c["mu"])))),
         }
     out["cases"] = cases
-    base = cases["cruise, real wing inertia"]
+    base = cases["cruise, real wing inertia + flap spring (design)"]
     # --- endurance (cruise, real wing)
     I_tot = base["battery_current_mean_A"] + AVIONICS_A + SERVO_A_CRUISE
     cap_Ah = P.BATTERY_MAH / 1000 * P.BATTERY_USABLE
     out["cruise_total_current_A"] = I_tot
     out["endurance_cruise_min"] = cap_Ah / I_tot * 60
     # --- top speed check: f_max at the loaded motor
-    w_c = 2 * math.pi * P.F_MAX
-    out["motor_rpm_at_f_max"] = w_c * N * 60 / (2 * math.pi)
-    out["motor_no_load_rpm_7v4"] = P.MOTOR_KV * P.BATTERY_V_NOM
-    out["motor_no_load_rpm_6v8"] = P.MOTOR_KV * 6.8
+    w_c = 2 * math.pi * P.F_FLAP_CAP
+    out["flap_rate_cap_Hz"] = P.F_FLAP_CAP
+    out["motor_rpm_at_flap_cap"] = w_c * N * 60 / (2 * math.pi)
+    out["motor_no_load_rpm_nominal"] = P.MOTOR_KV * P.BATTERY_V_NOM
+    out["motor_no_load_rpm_3v5_per_cell"] = P.MOTOR_KV * 3.5 * P.BATTERY_CELLS
+    out["superseded_by"] = "calc/drivetrain_td.py (time-domain, non-constant crank speed): data/drivetrain_td.json"
     # --- peaks of the manoeuvring flights (drive power peak at the frequency then)
     peaks = {}
     for flight in ("agility", "gust"):
@@ -207,9 +214,12 @@ def analyse(verbose=False) -> dict:
     out["peaks"] = peaks
     T_lim = P.MOTOR_KT * (I_LIMIT_A - P.MOTOR_I0_A) * N * P.GEAR_EFF_STAGE ** 2
     out["crank_torque_at_current_limit_Nm"] = T_lim
+    out["crank_torque_at_clutch_slip_Nm"] = P.CLUTCH["slip_torque_crank_Nm"]
+    out["barth_A"] = BARTH_A
     # --- gear stresses: cruise peak and current-limit torque (the design case)
     out["gears_cruise_peak"] = gear_stresses(base["crank_torque_peak_Nm"], 2 * math.pi * base["freq_Hz"])
-    out["gears_current_limit"] = gear_stresses(T_lim, 2 * math.pi * P.F_MAX)
+    out["gears_current_limit"] = gear_stresses(min(T_lim, P.CLUTCH["slip_torque_crank_Nm"]),
+                                               2 * math.pi * P.F_FLAP_CAP)
     out["allowables_MPa"] = ALLOW_MPA
 
     def sf(case):

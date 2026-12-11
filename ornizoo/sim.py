@@ -44,10 +44,11 @@ from typing import Callable
 import mujoco
 import numpy as np
 
-from .aero import AeroModel, InducedFlow
+from .aero import InducedFlow, wake_tail_factor
 from .controller import Command, CommandIndex as C, Observation
 from .kinematics import WingKinematics, euler_from_matrix, quat_from_euler
 from .spec import GLIDE_FEATHER_RATE_DEG_S, GLIDE_FOLD_RATE_DEG_S, ModelSpec
+from .unsteady import make_aero, resolve_aero_model
 
 TWO_PI = 2.0 * math.pi
 GRAVITY = 9.81
@@ -238,11 +239,17 @@ class Simulation:
         induced: model the induced velocity (default). ``False`` reproduces
             the 0.1 physics for A/B comparisons and validation; challenges
             always use the default.
+        aero_model: "quasi_steady" (``aero.AeroModel``, the official
+            scoring model), "unsteady" (``unsteady.UnsteadyAeroModel``) or an
+            ``unsteady.AeroOptions``. None (default) uses
+            ``unsteady.get_default_aero_model()``, which is "quasi_steady"
+            unless changed with ``set_default_aero_model`` /
+            ``use_aero_model`` (the CLI's ``--aero``).
     """
 
     def __init__(self, spec: ModelSpec, wind: WindFn | None = None,
                  battery_J: float | None = None, seed: int = 0, record: bool = False,
-                 induced: bool = True):
+                 induced: bool = True, aero_model=None):
         self.spec = spec
         self.wind = wind
         self.battery_J = battery_J
@@ -254,7 +261,13 @@ class Simulation:
         self.data = mujoco.MjData(self.model)
         self.body_id = self.model.body("fuselage").id
         self.kin = WingKinematics(spec)
-        self.aero = AeroModel(spec, self.kin)
+        self.aero_options = resolve_aero_model(aero_model)   # None = quasi-steady
+        self.aero = make_aero(spec, self.kin, self.aero_options, spec.physics_dt)
+        # The unsteady model charges feathering (pitching moments, added mass,
+        # wing inertia), so feathering is then governed and creeps after the
+        # battery is empty, like the feathering of folding wings.
+        self._feather_costs = self.kin.folds or (
+            self.aero_options is not None and self.aero_options.charges_feathering)
         self.induced = InducedFlow(spec, self.kin)
         self._wing_mocap = [self.model.body(f"wing{i}").mocapid[0]
                             for i in range(self.kin.n_wings)]
@@ -278,7 +291,7 @@ class Simulation:
         # Fields the governor slows: everything that can move a strip. The
         # feather fields move strips only when a folded hand swings with them.
         governed = list(STRIP_FIELDS) + list(FOLD_FIELDS)
-        if self.kin.folds:
+        if self._feather_costs:
             governed += list(FEATHER_FIELDS)
         self._governed = np.array(governed)
         self._feather = np.array(FEATHER_FIELDS)
@@ -342,6 +355,16 @@ class Simulation:
                                   kin.fold_target(back, self._cmd)[None])
         self._pos_prev = prev["pos"][0]
         self._span_prev = prev["span"][0]
+        if hasattr(self.aero, "prime"):
+            back2 = back - TWO_PI * self.freq * self.dt
+            prev2 = kin.strip_geometry(np.array([back2]), self._cmd[None],
+                                       kin.fold_target(back2, self._cmd)[None])
+            self.aero.prime({k: v[0] for k, v in prev2.items()},
+                            {k: v[0] for k, v in prev.items()})
+            if getattr(self.aero, "has_springs", False):
+                phi_b, theta_b, _ = kin.angles(back, self._cmd)
+                # Charge the energy already stored in the springs (once).
+                self.energy_used += self.aero.prime_springs(phi_b, theta_b)
         geo = kin.strip_geometry(np.array([self.phase]), self._cmd[None], self.fold[None])
         self._geo_last = {k: v[0] for k, v in geo.items()}
         self._frames = (geo["span"][0], geo["chord_ref"][0])
@@ -509,7 +532,7 @@ class Simulation:
             decay[:, self._governed] **= self._governor
         cmd0 = self._cmd
         cmds = target + (cmd0 - target) * decay                       # (n, fields)
-        if empty and kin.folds:
+        if empty and self._feather_costs:
             limit = math.radians(GLIDE_FEATHER_RATE_DEG_S) * dt * steps[:, None]
             f = self._feather
             cmds[:, f] = cmd0[f] + np.clip(cmds[:, f] - cmd0[f], -limit, limit)
@@ -543,6 +566,15 @@ class Simulation:
         if self.induced_on:
             self.induced.set_geometry(kin.params(phases[-1], cmds[-1])[0], fold.mean(axis=0),
                                       self.freq, self._state[:3], dt)
+            if self.aero.tail_downwash_model == "momentum" and self.aero.h_tail_pos is not None:
+                ind = self.induced
+                self.aero.tail_downwash = wake_tail_factor(
+                    self.aero.h_tail_pos, ind.centre.mean(axis=0), self._state[:3], ind.v,
+                    ind.area)
+        if getattr(self.aero, "has_springs", False):
+            phi, theta, _ = kin.angles(phases, cmds)
+            return self.aero.prepare(geo["chord"], geo["normal"], pos, vel, geo["area_factor"],
+                                     cmds[:, C.ELEVATOR:C.RUDDER + 1], fan, angles=(phi, theta))
         return self.aero.prepare(geo["chord"], geo["normal"], pos, vel, geo["area_factor"],
                                  cmds[:, C.ELEVATOR:C.RUDDER + 1], fan)
 
@@ -691,12 +723,14 @@ class WindTunnelResult:
     power: float                # mean aerodynamic power (W)
     weight: float               # m g (N), for comparison
     induced: np.ndarray | None = None  # mean induced velocity at the wings, body frame (m/s)
+    tail_downwash: float = 0.0  # mean multiple of the induced velocity seen by the tail
 
 
 def wind_tunnel(spec: ModelSpec, command: Command | None = None, airspeed=(0.0, 0.0, 0.0),
                 euler=(0.0, 0.0, 0.0), omega=(0.0, 0.0, 0.0), cycles: int = 10,
                 seconds: float = 0.1, induced: bool = True,
-                settle: float | None = None) -> WindTunnelResult:
+                settle: float | None = None, aero_model=None,
+                governor: bool = True, tail_downwash: float | str = 0.0) -> WindTunnelResult:
     """Hold the body fixed and average the aerodynamic wrench.
 
     The body moves with constant ``airspeed`` (body frame, same convention as
@@ -708,8 +742,25 @@ def wind_tunnel(spec: ModelSpec, command: Command | None = None, airspeed=(0.0, 
     governor reach their steady state. The power governor is active, as in
     flight. Gravity is NOT included: compare ``force[2]`` with ``weight``.
     ``induced=False`` switches the induced velocity off (A/B comparisons).
+    ``aero_model``: see :class:`Simulation`. ``governor=False`` lifts the
+    power governor (offline studies that apply a hardware drive limit of
+    their own instead of the 100 W/kg rule; never used for a score).
+    ``tail_downwash`` (offline sensitivity, default 0 = free stream at the
+    tail, as in flight): the tail surfaces see that multiple of the wings'
+    induced velocity (1-2 for a tail inside the wing wake). ``"momentum"``:
+    that multiple from the wake of a uniformly loaded actuator disc at the
+    tail's position, updated every control period
+    (:func:`ornizoo.aero.wake_tail_factor`); the result reports its mean.
     """
-    sim = Simulation(spec, induced=induced)
+    sim = Simulation(spec, induced=induced, aero_model=aero_model)
+    if not governor:
+        sim._power_limit = math.inf
+    if isinstance(tail_downwash, str):
+        if tail_downwash != "momentum":
+            raise ValueError(f"tail_downwash must be a number or 'momentum', got {tail_downwash!r}")
+        sim.aero.tail_downwash_model = "momentum"
+    else:
+        sim.aero.tail_downwash = float(tail_downwash)
     R = np.empty(9)
     mujoco.mju_quat2Mat(R, quat_from_euler(*euler))
     sim.reset(vel=R.reshape(3, 3) @ np.asarray(airspeed, float), euler=euler, omega=omega)
@@ -724,16 +775,18 @@ def wind_tunnel(spec: ModelSpec, command: Command | None = None, airspeed=(0.0, 
         settle = math.ceil(settle * freq - 1e-9) / freq      # whole wingbeats
     for n in (max(0, round(settle / sim.dt)), max(1, round(duration / sim.dt))):
         wrench, v_ind = np.zeros(6), np.zeros(3)
+        k_tail = 0.0
         energy0 = sim.energy_used
         done = 0
         while done < n:
             chunk = min(sim.substeps, n - done)
             wrench += sim._advance(target, chunk, integrate=False)
             v_ind += sim.induced_velocity * chunk
+            k_tail += sim.aero.tail_downwash * chunk
             done += chunk
     return WindTunnelResult(wrench[:3] / n, wrench[3:] / n,
                             (sim.energy_used - energy0) / (n * sim.dt), spec.mass * GRAVITY,
-                            v_ind / n)
+                            v_ind / n, k_tail / n)
 
 
 def render_gif(entry, path, seconds: float = 2.0, fps: int = 30, slowmo: float | None = None,

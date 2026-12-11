@@ -18,7 +18,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import Circle, FancyBboxPatch, Polygon
 from mpl_toolkits.mplot3d import proj3d
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 from ..cad import geom as G
 from ..cad import params as P
@@ -88,17 +88,23 @@ def _collect(items, box=None):
         polys.append(t)
         cols.append(rgba)
         if it.get("edge"):
-            edges.append(t)
-    return polys, cols
+            # films are fans of triangles (centre, p[i], p[i+1]): the outline is edge 1-2
+            edges.append(t[:, 1:3, :])
+    return polys, cols, edges
 
 
 def render(items, ax, elev, azim, box=None, ortho=True, zoom=1.25, exclude=()):
     items = [it for it in items if not any(it["name"].startswith(e) for e in exclude)]
-    polys, cols = _collect(items, box)
+    polys, cols, edges = _collect(items, box)
     T = np.concatenate(polys)
     C = np.concatenate(cols)
     pc = Poly3DCollection(T, facecolors=C, edgecolors="none", linewidths=0)
     ax.add_collection3d(pc)
+    if edges:
+        # film outlines (blade, covert, tail-blade and fin films): without them a film seen
+        # edge-on (wings and tail fan in the side view) disappears
+        from ..cad.assembly import COL
+        ax.add_collection3d(Line3DCollection(np.concatenate(edges), colors=COL["film_edge"], linewidths=0.6))
     pts = T.reshape(-1, 3)
     lo, hi = (pts.min(0), pts.max(0)) if box is None else (np.asarray(box[0]), np.asarray(box[1]))
     if box is not None:
@@ -161,24 +167,106 @@ def _labelled(fig, ax, labels):
 
 def fig_assembly():
     from ..cad import assembly as A
-    items, pose = A.assemble()
-    views = {"assembly_top.png": (90, 180, "Top view (nose up), wings level, wrist open"),
+    views = {"assembly_top.png": (90, 180, "Top view (nose up), wings level (rigid wing)"),
              "assembly_side.png": (0, 90, "Left side view (nose left), wings level (edge-on)"),
              "assembly_34.png": (24, 40, "3/4 view from front left, wings level")}
+    A.SHELL_ALPHA = 1.0                      # the body as it will look: shell opaque
+    items, pose = A.assemble()
     for name, (el, az, title) in views.items():
         fig, ax = _new3d(10, 7.5 if "top" not in name else 9)
         render(items, ax, el, az, zoom={"assembly_top.png": 1.0, "assembly_side.png": 2.1}.get(name, 1.15))
         fig.suptitle(f"Crow hardware design (NOT built): {title}", fontsize=11)
-        fig.text(0.01, 0.01, f"span {P.WINGSPAN:.0f} mm, body {P.BODY_LENGTH:.0f} mm; shell drawn translucent; "
-                 "bought parts as simple stand-ins", fontsize=8, color="#555555")
+        fig.text(0.01, 0.01, f"span {P.WINGSPAN:.0f} mm, body {P.BODY_LENGTH:.0f} mm; shell opaque; film outlines "
+                 "drawn; bought parts as simple stand-ins", fontsize=8, color="#555555")
         _save(fig, name)
-    # exploded
+    # x-ray side view: the shell translucent, to see the drive inside it
+    A.SHELL_ALPHA = 0.18
+    items, pose = A.assemble()
+    fig, ax = _new3d(10, 7.5)
+    render(items, ax, 0, 90, zoom=2.1)
+    fig.suptitle("Crow hardware design (NOT built): left side view, shell translucent (x-ray)", fontsize=11)
+    fig.text(0.01, 0.01, "ventral fin (0.0198 m^2, all-moving rudder) under the tail; tail fan and wings edge-on "
+             "(outlines)", fontsize=8, color="#555555")
+    _save(fig, "assembly_side_xray.png")
+    # exploded (shell opaque)
+    A.SHELL_ALPHA = 1.0
     items, _ = A.assemble()
     items = A.explode(items)
     fig, ax = _new3d(11, 8)
     render(items, ax, 26, 40)
-    fig.suptitle("Exploded view: shells, gearbox, avionics, wings (arm / hand), tail", fontsize=11)
+    fig.suptitle("Exploded view: shell pieces (nose, canopy, belly, tail upper, battery hatch), gearbox, avionics, "
+                 "wings, tail", fontsize=10.5)
     _save(fig, "assembly_exploded.png")
+    A.SHELL_ALPHA = 0.18
+
+
+def fig_fit():
+    """Body cross-sections at the gearbox (and battery) stations: the shell's real
+    section (its mesh cut at x), the FIT_MARGIN line inside it, and every enclosed
+    and pass-through part swept through its whole motion, sliced at the same x."""
+    from matplotlib.lines import Line2D
+    from ..cad import fit as F
+    from ..cad import meshgeo as M
+    bodies, th0 = F.rest_bodies()
+    stations = [(23.0, "gearbox front plate"), (32.0, "output gears"), (43.0, "conrods"),
+                (49.0, "right conrod (staggered)"), (100.0, "shoulder front frame"), (-78.0, "battery, avionics deck")]
+    shell = [b for b in bodies if F.category(b) == "shell"]
+    fig = Figure(figsize=(13, 9))
+    FigureCanvasAgg(fig)
+    cols = {"enclosed": "#c0392b", "pass": "#2e86c1"}
+    for k, (xs, title) in enumerate(stations):
+        ax = fig.add_subplot(2, 3, k + 1)
+        # shell section: cut every shell triangle with the plane x = xs
+        for b in shell:
+            t = b["tris"]
+            d = t[..., 0] - xs
+            m = (d.min(axis=1) < 0) & (d.max(axis=1) > 0)
+            for tri, dd in zip(t[m], d[m]):
+                pts = []
+                for i, j in ((0, 1), (1, 2), (2, 0)):
+                    if (dd[i] < 0) != (dd[j] < 0):
+                        u = dd[i] / (dd[i] - dd[j])
+                        pts.append(tri[i] + u * (tri[j] - tri[i]))
+                if len(pts) == 2:
+                    ax.plot([pts[0][1], pts[1][1]], [pts[0][2], pts[1][2]], color="#333333", lw=1.0)
+        yi, zi = G.section_curve(xs, G.SHELL_T + P.FIT_MARGIN, 240)
+        ax.plot(np.r_[yi, yi[:1]], np.r_[zi, zi[:1]], color="#7f8c8d", lw=0.7, ls="--")
+        for b in bodies:
+            cat = F.category(b)
+            if cat not in cols:
+                continue
+            lo, hi = M.bbox(b["tris"])
+            sts = F.states_for(b, th0, 10.0)
+            if not (lo[0] - 20 <= xs <= hi[0] + 20):
+                continue
+            pts0 = M.sample_points(b["tris"], 1.0)
+            pts0 = pts0[np.abs(pts0[:, 0] - xs) < 25.0]
+            for st in sts[:: max(1, len(sts) // 72)]:
+                q = F.pose(b, pts0[:, None, :], st, th0)[:, 0, :]
+                q = q[np.abs(q[:, 0] - xs) < 0.6]
+                if len(q):
+                    ax.plot(q[:, 1], q[:, 2], ",", color=cols[cat], alpha=0.5)
+        ax.set_aspect("equal")
+        ax.set_xlim(-70, 70)
+        ax.set_ylim(-75, 65)
+        ax.set_title(f"x = {xs:g} mm: {title}", fontsize=10)
+        ax.grid(alpha=0.25)
+        if k % 3 == 0:
+            ax.set_ylabel("z (mm)")
+        if k >= 3:
+            ax.set_xlabel("y (mm, + = left)")
+    fig.legend(handles=[Line2D([], [], color="#333333", lw=1.0, label="shell section (wall 0.6 mm, real mesh)"),
+                        Line2D([], [], color="#7f8c8d", lw=0.7, ls="--",
+                               label=f"FIT_MARGIN = {P.FIT_MARGIN:g} mm inside the wall"),
+                        Line2D([], [], color=cols["enclosed"], marker="o", ls="", ms=3,
+                               label="enclosed parts, swept (crank turn, tail travel)"),
+                        Line2D([], [], color=cols["pass"], marker="o", ls="", ms=3,
+                               label="parts passing through an opening (yokes, spar, caps; incidence range)")],
+               loc="lower center", ncol=2, fontsize=8.5, frameon=False)
+    fig.suptitle("Fit check: body sections with the swept drive envelope inside the shell (cad/fit.py)",
+                 fontsize=12)
+    fig.subplots_adjust(left=0.06, right=0.98, top=0.92, bottom=0.12, wspace=0.15, hspace=0.25)
+    _save(fig, "fit_sections.png")
 
 
 def fig_closeups():
@@ -196,14 +284,15 @@ def fig_closeups():
     my, mz = c["motor"]
     q, p = __import__("hardware.crow.cad.parts.conrod", fromlist=["pins"]).pins()
     _labelled(fig, ax, [
-        ((-6, my, mz), "motor 22xx ~2000 Kv\n(behind the plates)", (0.10, 0.80)),
+        ((-6, my, mz), f"motor 2308 {P.MOTOR_KV:.0f} Kv, {P.BATTERY_CELLS}S\n(behind the plates)", (0.10, 0.80)),
         ((16, iy, iz + 22), f"stage 1: {P.Z_MOTOR}T/{P.Z_STAGE1}T m{P.MOD1}", (0.18, 0.18)),
         ((32, iy, iz), f"stage 2 pinion\n{P.Z_PINION2}T m{P.MOD2} steel", (0.50, 0.08)),
-        ((39, oy, oz - 18), f"output gear L {P.Z_OUT}T\n= crank ({P.CRANK_A} mm)", (0.80, 0.14)),
-        ((42, *(np.add(q, p) / 2)), f"conrod {P.CONROD_B} mm", (0.88, 0.42)),
-        ((37, hy - 12, hz - 5), f"yoke lever R {P.ROCKER_R} mm", (0.80, 0.80)),
-        ((22.5, 0, 30), "front plate: rear hinge stubs,\naxles (rear plate hidden behind)", (0.40, 0.88)),
-        ((22.5, -30, -10), "front plate (lightened)", (0.08, 0.50)),
+        ((36, oy, oz - 14), f"output gear L {P.Z_OUT}T on 2 x {P.OUT_BRG}\ncrank {P.CRANK_A} mm, overhung pin (no cheek)", (0.80, 0.14)),
+        ((42, *(np.add(q, p) / 2)), f"conrod {P.CONROD_B} mm, 7075\n{P.ROD_BRG} eyes, {P.LINK_PIN_D:g} mm pins", (0.88, 0.42)),
+        ((37, hy - 12, hz - 5), f"yoke clevis lever R {P.ROCKER_R} mm", (0.80, 0.80)),
+        ((23, 0, 30), "CF front plate: Al stub bosses, fixed axles\n(G10 rear plate behind; slip clutch between)", (0.40, 0.88)),
+        ((0.5 * sum(P.FLAP_HORN_X), 0, hz - P.FLAP_HORN_R), "flap-spring cartridge (F1)\nbetween the yoke horns", (0.10, 0.65)),
+        ((23, -30, -10), "CF front plate 2 mm", (0.08, 0.50)),
     ])
     _save(fig, "closeup_gearbox.png")
     # shoulder: yoke, spar bearings, incidence servo
@@ -212,40 +301,38 @@ def fig_closeups():
     render(items, ax, 24, 50, box=sh_box, exclude=("blade", "le_panel", "blade_clip"))
     fig.suptitle("Left shoulder: flap hinge (yoke) and wing pitch (incidence) joint", fontsize=11)
     _labelled(fig, ax, [
-        ((66, hy, hz + 6.5), "yoke on 2x MR85\n(flap axis // x)", (0.20, 0.85)),
-        ((G.SPAR_ROOT_X, hy + 20, hz + 8.5), "spar root in 2x MR128\n(pitch axis = spar)", (0.55, 0.90)),
-        ((60, hy - 2, 8), "incidence servo\n9 g class", (0.12, 0.30)),
-        ((G.SPAR_ROOT_X, hy + 14, hz - 14), "spar horn 18 mm\n(3:1 link)", (0.50, 0.10)),
-        ((100, hy, hz), "front stub\n(shoulder frame)", (0.85, 0.30)),
-        (G.spar_point(70), "arm spar 8x6 CF", (0.85, 0.70)),
+        ((66, hy, hz + 8), f"7075 yoke (machined) on 2x {P.YOKE_BRG}\n(flap axis // x)", (0.20, 0.85)),
+        ((0.5 * sum(P.FLAP_HORN_X), hy - 8, hz - P.FLAP_HORN_R), "flap-spring horn + cartridge (F1)", (0.10, 0.55)),
+        ((G.SPAR_ROOT_X, hy + 20, hz + 8.5), f"spar root in 2x {P.SPAR_BRG}\n({P.SPAR_BRG_SPACING:g} mm apart, pitch axis = spar)", (0.55, 0.90)),
+        ((60, hy - 2, 8), f"incidence servo\n{P.SERVO_RATED_KGCM:g} kg cm class", (0.12, 0.30)),
+        ((G.SPAR_ROOT_X, hy + 14, hz - 14), "clamped spar horn (PA-CF,\nno cross hole, 3:1 link)", (0.50, 0.10)),
+        ((100, hy, hz), "front stub in Al boss\n(CF shoulder frame)", (0.85, 0.30)),
+        (G.spar_point(70), f"arm spar {P.ARM_SPAR[0]:g}x{P.ARM_SPAR[1]:g} CF\n+ {P.ARM_SPAR_PLUG[0]:g}x{P.ARM_SPAR_PLUG[1]:g} plug inside", (0.85, 0.70)),
     ])
     _save(fig, "closeup_shoulder.png")
-    # wrist folded with feather fan (top view, nose up, left wing to the left)
-    fold = 30.0
-    items, pose = A.assemble(fold=fold)
-    wy = G.WRIST_Y
-    xw = G.WRIST_X
-    ca, sa = math.cos(math.radians(fold)), math.sin(math.radians(fold))
-
-    def hand_pt(x, y, z=hz):          # a hand point (unfolded) after the fold about the wrist pivot
-        dx, dy = x - xw, y - wy
-        return (xw + ca * dx - sa * dy, wy + sa * dx + ca * dy, z)
-
-    wr_box = ((-290, 20, -40), (130, 470, 60))
+    # outer wing: splice at the bend, spar-end fitting, socketed quills (top view, nose up)
+    items, pose = A.assemble()
+    wy, xw = G.WRIST_Y, G.WRIST_X
+    hw_box = ((-260, 150, -40), (130, 560, 60))
     fig, ax = _new3d(10, 7.5)
-    render(items, ax, 90, 180, box=wr_box, zoom=1.15, exclude=("tail", "fin"))
-    fig.suptitle(f"Left wing, top view, wrist folded {fold:.0f} deg (mid-upstroke): the hand and its blades "
-                 "sweep back under the arm", fontsize=10.5)
+    render(items, ax, 90, 180, box=hw_box, zoom=1.15, exclude=("tail", "fin"))
+    fig.suptitle("Left wing, top view: the rigid outer wing. Fixed bend at %.0f %% (spar splice), spar ends at "
+                 "%.0f %%, blades 6-8 on quills" % (100 * P.WRIST_FRAC, 100 * P.SPAR_END_FRAC), fontsize=10.5)
+    bl = G.blades()
+    fx, fy = G.spar_x(P.SPAR_END_R - 8), G.y_of(P.SPAR_END_R - 8)
+    sk = [b for b in bl if b["socket"]]
     _labelled(fig, ax, [
-        ((xw, wy, hz), "wrist pivot 3 mm\n(normal to wing)", (0.62, 0.90)),
-        (hand_pt(xw - P.WRIST_HORN_R, wy - 3), f"fold horn {P.WRIST_HORN_R:.0f} mm\n(push-pull cable)",
-         (0.88, 0.62)),
-        ((G.te_x(150) + 60, 160, hz - 2), "arm blades 1-4\n(25 um PET film\n+ 1 mm quill)", (0.88, 0.25)),
-        (hand_pt(G.te_x(380) + 60, 380, hz - 4), "hand blades 5-8\n(folded with the hand)", (0.12, 0.18)),
-        (hand_pt(G.spar_x(330), G.y_of(330)), "hand spar 5x3 CF\n+ LE panel", (0.12, 0.80)),
-        (G.spar_point(150), "arm spar 8x6 CF\n+ LE panel", (0.85, 0.88)),
+        ((xw, wy, hz), "spar splice, 7075 (fixed %.0f deg bend):\n%g x %g arm spar <-> %g x %g hand spar"
+         % (G.HAND_SWEEP_DEG, *P.ARM_SPAR, *P.HAND_SPAR), (0.80, 0.90)),
+        ((fx, fy, hz), "spar-end fitting, 7075:\nhand spar ends at r = %.0f mm" % P.SPAR_END_R, (0.86, 0.62)),
+        ((*sk[1]["quill_mid"], hz - 2), "blades 6-8: %g mm carbon quills\nbonded in the fitting (no hinge)"
+         % sk[1]["quill_d"], (0.14, 0.20)),
+        ((G.te_x(150) + 60, 160, hz - 2), "arm blades 1-4 (clips + springs)", (0.86, 0.22)),
+        ((*bl[4]["quill_mid"], hz - 2), "blade 5: clip on the hand spar", (0.50, 0.08)),
+        (G.spar_point(300), "hand spar %g x %g CF, swept %.0f deg\n+ leading-edge panel to r = %.0f"
+         % (*P.HAND_SPAR, G.HAND_SWEEP_DEG, P.HAND_PANEL_END), (0.14, 0.82)),
     ])
-    _save(fig, "closeup_wrist_fold.png")
+    _save(fig, "closeup_outer_wing.png")
     # tail
     items, _ = A.assemble(elevator=-10.0, tail_fan=1.0, with_shell=False)
     tx, tz = P.TAIL_PIVOT_X, P.TAIL_PIVOT_Z
@@ -341,10 +428,9 @@ def fig_linkage():
            f"  ratio {P.GEAR_RATIO:.1f}:1; the two {P.Z_OUT}T output\n"
            f"  gears mesh at y = 0 and counter-\n"
            f"  rotate: mirror-symmetric stroke.\n\n"
-           f"Fold eccentric: {P.FOLD_ECC:.0f} mm on each output\n"
-           f"  gear, leads the crank pin by {linkage.fold_lead_deg():.1f} deg\n"
-           f"  -> cable stroke {2 * P.FOLD_ECC:.0f} mm -> horn\n"
-           f"  {P.WRIST_HORN_R:.1f} mm -> fold 0..{P.FOLD_STROKE_DEG:.0f} deg")
+           f"Rigid wing: no fold drive (the\n"
+           f"  output gears carry only the crank\n"
+           f"  pin and the glide-lock hole).")
     tx.text(0, 1, txt, va="top", family="monospace", fontsize=8.5)
     _save(fig, "linkage_diagram.png")
 
@@ -362,11 +448,6 @@ def fig_stroke():
     ax.plot(np.degrees(ph), sim, color="#888", lw=2.5, label=f"simulator: {P.STROKE_AMP_DEG:.0f} sin(ph)")
     ax.plot(np.degrees(ph), phi, color="#c0392b", lw=1.6, label="crank-rocker (as designed)")
     A, t0, c0, rms = linkage.harmonic_fit(ph + th0, np.radians(phi))
-    fold_sim = 0.5 * P.FOLD_STROKE_DEG * (1 + np.cos(ph))
-    ax.plot(np.degrees(ph), fold_sim, color="#7fb3d5", lw=2.5,
-            label="wrist fold, simulator 15 + 15 cos(ph)")
-    ax.plot(np.degrees(ph), linkage.fold_profile(np.degrees(ph)), color="#1a5276", lw=1.2, ls="--",
-            label="wrist fold, eccentric + cable + horn")
     ax.set_xlim(0, 360)
     ax.set_xticks(range(0, 361, 45))
     ax.set_ylabel("angle (deg)")
@@ -392,7 +473,7 @@ def fig_wiring():
     ax.set_xlim(0, 110)
     ax.set_ylim(0, 75)
     ax.axis("off")
-    fig.suptitle("Wiring diagram (crow, 2S). Power: thick; PWM / signals: thin. Never built.", fontsize=11)
+    fig.suptitle(f"Wiring diagram (crow, {P.BATTERY_CELLS}S). Power: thick; PWM / signals: thin. Never built.", fontsize=11)
 
     def blk(x, y, w, h, text, fc):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4", fc=fc, ec="#333", lw=0.8))
@@ -404,9 +485,9 @@ def fig_wiring():
         if txt:
             ax.text((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 0.8, txt, fontsize=7, ha="center", color=col)
 
-    blk(2, 30, 14, 10, f"LiPo 2S\n{P.BATTERY_MAH:.0f} mAh\nXT30", "#f3e3a2")
-    blk(24, 50, 16, 9, "ESC 20-30 A\n(current limit\n%.0f A)" % 20, "#cfe8d6")
-    blk(50, 52, 14, 7, f"motor 22xx\n~{P.MOTOR_KV:.0f} Kv", "#efc8bf")
+    blk(2, 30, 14, 10, f"LiPo {P.BATTERY_CELLS}S\n{P.BATTERY_MAH:.0f} mAh\nXT30", "#f3e3a2")
+    blk(24, 50, 16, 9, "ESC 30 A\n(current limit\n%.0f A)" % P.ESC_I_LIMIT_A, "#cfe8d6")
+    blk(50, 52, 14, 7, f"motor 2308\n{P.MOTOR_KV:.0f} Kv", "#efc8bf")
     blk(24, 30, 16, 9, "BEC 5-6 V 3 A\n(servo rail)", "#cfe8d6")
     blk(24, 12, 16, 9, "FC power\n(5 V from FC\nregulator)", "#e6e6e6")
     fc = blk(52, 18, 22, 24, "FLIGHT CONTROLLER\n(ArduPilot-capable,\n20x20 mm)\n\nIMU + baro\n"
@@ -441,7 +522,7 @@ def fig_wiring():
 
 
 FIGS = {"stroke": fig_stroke, "linkage": fig_linkage, "wiring": fig_wiring, "assembly": fig_assembly,
-        "closeups": fig_closeups}
+        "closeups": fig_closeups, "fit": fig_fit}
 
 if __name__ == "__main__":
     for k in sys.argv[1:] or FIGS:

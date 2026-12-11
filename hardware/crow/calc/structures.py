@@ -50,7 +50,7 @@ def wing_inertial_moment(f_hz, about_r=0.0):
         if r > about_r and "servo" not in name:
             M += g * 1e-3 * (r - about_r) * 1e-3 * r * 1e-3 * A * w * w
     items = {it["name"]: it for it in massbudget.printed_items()}
-    for name, n in (("le_panel_arm", 1), ("le_panel_hand", 1), ("wrist_arm", 1), ("wrist_hand", 1)):
+    for name, n in (("le_panel_arm", 1), ("le_panel_hand", 1), ("spar_splice", 1), ("spar_end_fitting", 1)):
         if name in items:
             it = items[name]
             r = abs(it["positions"][0][1]) - P.HINGE_Y
@@ -58,9 +58,11 @@ def wing_inertial_moment(f_hz, about_r=0.0):
                 M += it["unit_g"] * 1e-3 * (r - about_r) * r * 1e-6 * A * w * w
     for name in ("blade_clip_arm", "blade_clip_hand"):
         if name in items:
-            for b in G.blades():
-                if b["hand"] == (name == "blade_clip_hand") and b["clip_r"] > about_r:
-                    M += items[name]["unit_g"] * 1e-3 * (b["clip_r"] - about_r) * b["clip_r"] * 1e-6 * A * w * w
+            mine = [b for b in G.blades() if b["hand"] == (name == "blade_clip_hand") and not b["socket"]]
+            for b in mine:
+                if b["clip_r"] > about_r:
+                    M += (items[name]["unit_g"] / len(mine) * 1e-3 * (b["clip_r"] - about_r) * b["clip_r"] * 1e-6
+                          * A * w * w)
     return M
 
 
@@ -91,19 +93,38 @@ def twist_springs():
     for b, m in zip(G.blades(), M):
         dt = math.radians(b["gain"] * P.FEATHER_AMP_DEG)
         k = m * 1000.0 / dt                        # N mm / rad
+        if b["socket"]:                            # no spring: the quill's own bending + torsion (structural.py)
+            out.append({"blade": b["index"], "mount": "socket", "gain": b["gain"],
+                        "twist_amp_deg": math.degrees(dt), "M_cruise_peak_Nm": m, "k_Nmm_rad": k,
+                        "wire_d_mm": None, "wire_d_strength_min_mm": None, "coil_mean_d_mm": None,
+                        "coils": None, "coil_length_mm": None, "stop_deg": None,
+                        "stress_at_stop_MPa": None, "stress_at_1p5x_MPa": None})
+            continue
         spar = P.HAND_SPAR[0] if b["hand"] else P.ARM_SPAR[0]
+        sizes = (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2)
         best = None
-        for d in (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2):
+        for i, d in enumerate(sizes):
             D = spar + 1.0 + d
             n = E["steel"] * d ** 4 / (64 * D * k)
-            sig = 1.1 * 32 * (k * 1.5 * dt) / (math.pi * d ** 3)
+            sig = 1.1 * 32 * (k * P.TWIST_STOP_FACTOR * dt) / (math.pi * d ** 3)
             if n >= 1.5 and sig <= ALLOW["music wire"]:
-                best = (d, D, n, sig)
+                d_min = d
+                # F8: one wire step up (TWIST_WIRE_STEP_MM) for fatigue margin; same k -> more coils
+                d = round(d + P.TWIST_WIRE_STEP_MM, 2)
+                D = spar + 1.0 + d
+                n = E["steel"] * d ** 4 / (64 * D * k)
+                sig = 1.1 * 32 * (k * P.TWIST_STOP_FACTOR * dt) / (math.pi * d ** 3)
+                best = (d, D, n, sig, d_min)
                 break
-        out.append({"blade": b["index"], "gain": b["gain"], "twist_amp_deg": math.degrees(dt),
+        out.append({"blade": b["index"], "mount": "clip", "gain": b["gain"], "twist_amp_deg": math.degrees(dt),
                     "M_cruise_peak_Nm": m, "k_Nmm_rad": k,
-                    "wire_d_mm": best[0] if best else None, "coil_mean_d_mm": best[1] if best else None,
-                    "coils": best[2] if best else None, "stress_at_1p5x_MPa": best[3] if best else None})
+                    "wire_d_mm": best[0] if best else None, "wire_d_strength_min_mm": best[4] if best else None,
+                    "coil_mean_d_mm": best[1] if best else None,
+                    "coils": best[2] if best else None,
+                    "coil_length_mm": (best[2] + 1) * best[0] if best else None,
+                    "stop_deg": P.TWIST_STOP_FACTOR * math.degrees(dt),
+                    "stress_at_stop_MPa": best[3] if best else None,
+                    "stress_at_1p5x_MPa": best[3] if best else None})
     return out
 
 
@@ -124,20 +145,15 @@ def analyse(verbose=False) -> dict:
     Jp = math.pi * (P.ARM_SPAR[0] ** 4 - P.ARM_SPAR[1] ** 4) / 32
     tau = Mt * 1000 * (P.ARM_SPAR[0] / 2) / Jp
     res["arm_spar_torsion"] = {"T_Nm": Mt, "tau_MPa": tau, "SF": 0.5 * ALLOW["CFRP tube (bending)"] / tau}
-    # 2. hand spar at the wrist socket
-    r_w = P.WRIST_R + 4.0
+    # 2. hand spar at the splice mouth (first pass: the simulated crow's bending moment at its
+    #    wrist station, from sim_loads.json, + flap inertia; calc/structural.py has the full check)
+    r_w = P.WRIST_R + P.SPLICE["hand_socket"]
     Mw = L["gust"]["wrist_bending_max_Nm"]
     Miw = wing_inertial_moment(f_pk, r_w)
     Zh = tube_Z(*P.HAND_SPAR)
     s = (Mw + Miw) * 1000 / Zh
-    res["hand_spar_wrist"] = {"M_aero_Nm": Mw, "M_inertia_Nm": Miw, "Z_mm3": Zh, "stress_MPa": s,
-                              "SF": ALLOW["CFRP tube (bending)"] / s}
-    # 3. wrist joint: out-of-plane moment carried by the tongue bearing on the cheeks
-    arm = 10.0                     # mm, lever between the two bearing patches either side of the pin
-    F = (Mw + Miw) * 1000 / arm
-    area = 6.0 * 6.0               # mm^2 per patch
-    res["wrist_cheek_bearing"] = {"F_N": F, "pressure_MPa": F / area,
-                                  "SF": ALLOW["PETG print (bearing)"] / (F / area)}
+    res["hand_spar_splice"] = {"M_aero_Nm": Mw, "M_inertia_Nm": Miw, "Z_mm3": Zh, "stress_MPa": s,
+                               "SF": ALLOW["CFRP tube (bending)"] / s}
     # 4. conrod force: wing moment / (lever * sin(transmission angle))
     from . import linkage
     th = np.linspace(0, 2 * math.pi, 720, endpoint=False)
@@ -151,7 +167,9 @@ def analyse(verbose=False) -> dict:
     Pcr = math.pi ** 2 * E["PETG"] * I_min / P.CONROD_B ** 2
     res["conrod"] = {"F_peak_N": Fc, "M_wing_peak_Nm": M_wing_pk, "sin_mu_min": sin_mu_min,
                      "section_mm": [w, t], "P_euler_N": Pcr, "SF_buckling": Pcr / Fc,
-                     "tension_stress_MPa": Fc / (w * t - 3.0 * t)}
+                     # eye net section: 12 mm eye (r 6) minus the 7 mm 683ZZ bore, t thick
+                     # (was (8 - 3) x t: shank width and a 3 mm hole; corrected in STRUCTURAL.md)
+                     "tension_stress_MPa": Fc / ((12.0 - 7.0) * t)}
     # 5. crank pin (3 mm steel, cantilever from the gear boss to the conrod bearing centre)
     lever = (x0 + 0.5 * t) - (P.GEARBOX_X["stage2"][1] + 0.5)
     Mp = Fc * lever

@@ -17,6 +17,7 @@ from .challenges import FLYING, make_episode
 from .challenges.common import START_POS, EpisodeRunner, fly
 from .loader import load_model
 from .sim import auto_slowmo
+from .unsteady import AERO_MODELS, set_default_aero_model
 
 
 def _print_spec_summary(spec) -> None:
@@ -39,6 +40,15 @@ def _add_episode_args(p) -> None:
     p.add_argument("--altitude", type=float, default=None,
                    help=f"start altitude for free flight (m, default {START_POS[2]:g} like "
                         "the challenges)")
+    add_aero_arg(p)
+
+
+def add_aero_arg(p) -> None:
+    """``--aero``: which aerodynamic model the simulation uses."""
+    p.add_argument("--aero", default="quasi_steady", choices=list(AERO_MODELS),
+                   help="aerodynamic model: quasi_steady (default; the official scores) or "
+                        "unsteady (rotational lift, added mass, wing inertia, Wagner lag, "
+                        "measured polars; see docs/physics.md)")
 
 
 def _start_pos(args) -> tuple:
@@ -59,6 +69,7 @@ def add_fly(subparsers) -> None:
 
 
 def cmd_fly(args) -> None:
+    set_default_aero_model(args.aero)
     pos = _start_pos(args)
     entry = load_model(args.model)
     spec = entry.spec
@@ -100,6 +111,7 @@ def add_view(subparsers) -> None:
 def cmd_view(args) -> None:
     import mujoco.viewer  # imported lazily: needs a display
 
+    set_default_aero_model(args.aero)
     pos = _start_pos(args)
     entry = load_model(args.model)
     spec = entry.spec
