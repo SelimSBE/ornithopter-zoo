@@ -92,7 +92,7 @@
         "crashed": false,
         "distance_m": 335.1772,
         "altitude_change_m": -0.0098,
-        "energy_used_J": 240.2348,
+        "energy_used_J": 240.2347,
         "energy_effective_J": 239.296,
         "mean_speed": 5.5863,
         "reason": "ok",

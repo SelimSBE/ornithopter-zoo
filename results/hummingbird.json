@@ -99,18 +99,18 @@
       }
     },
     "efficiency": {
-      "score": 0.6882,
+      "score": 0.6884,
       "unit": "mgd/E",
       "details": {
         "crashed": false,
-        "distance_m": 296.9495,
-        "altitude_change_m": 0.012,
-        "energy_used_J": 80.684,
-        "energy_effective_J": 80.4236,
-        "mean_speed": 4.9492,
+        "distance_m": 296.9755,
+        "altitude_change_m": -0.002,
+        "energy_used_J": 80.6085,
+        "energy_effective_J": 80.4113,
+        "mean_speed": 4.9496,
         "reason": "ok",
         "t_end": 60.0,
-        "mean_power_W_per_kg": 70.7754
+        "mean_power_W_per_kg": 70.7092
       }
     },
     "featherweight": {
