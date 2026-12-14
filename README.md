@@ -276,7 +276,3 @@ Thanks to everyone who has flown a bird into the zoo.
 </a>
 
 - **[SelimSBE](https://github.com/SelimSBE)** - creator and maintainer
-
-Want your name here? Pick an
-[issue](https://github.com/SelimSBE/ornithopter-zoo/issues) and open a pull
-request - new models, hardware packages and research are all welcome.
