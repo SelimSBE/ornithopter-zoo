@@ -269,6 +269,4 @@ under the same licence. Please read the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Contributors
 
-Thanks to everyone who has flown a bird into the zoo.
-
-- **[SelimSBE](https://github.com/SelimSBE)** - creator and maintainer
+- [SelimSBE](https://github.com/SelimSBE)
