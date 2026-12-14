@@ -1,12 +1,19 @@
 # ornithopter-zoo
 
+[![CI](https://github.com/SelimSBE/ornithopter-zoo/actions/workflows/ci.yml/badge.svg)](https://github.com/SelimSBE/ornithopter-zoo/actions/workflows/ci.yml)
+[![Website: leaderboards & 3D replays](https://img.shields.io/badge/site-leaderboards_%26_3D_replays-blue)](https://selimsbe.github.io/ornithopter-zoo/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Good first issues](https://img.shields.io/github/issues-raw/SelimSBE/ornithopter-zoo/good%20first%20issue?label=good%20first%20issues)](https://github.com/SelimSBE/ornithopter-zoo/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
 An open library of ornithopter models: flapping-wing aircraft, from
 hummingbird-sized hoverers to crow-sized flappers. Each model is a short YAML
 file that describes its body and wings, plus a Python controller that flies it.
 Every model flies the same five challenges in the same simulator, so you can
 compare designs and control ideas fairly. The aim is a shared, hackable
 playground for people curious about flapping flight. You do not need a wind
-tunnel or a workshop, only Python.
+tunnel or a workshop, only Python. **Contribute a model and it gets publicly
+ranked on the [leaderboards](leaderboards/README.md)** - same challenges,
+same simulator, your name on the board.
 
 ### Realistic renders (Blender)
 
