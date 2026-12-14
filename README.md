@@ -271,8 +271,4 @@ under the same licence. Please read the [code of conduct](CODE_OF_CONDUCT.md).
 
 Thanks to everyone who has flown a bird into the zoo.
 
-<a href="https://github.com/SelimSBE/ornithopter-zoo/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=SelimSBE/ornithopter-zoo" alt="Contributors to ornithopter-zoo" />
-</a>
-
 - **[SelimSBE](https://github.com/SelimSBE)** - creator and maintainer
