@@ -11,9 +11,7 @@ file that describes its body and wings, plus a Python controller that flies it.
 Every model flies the same five challenges in the same simulator, so you can
 compare designs and control ideas fairly. The aim is a shared, hackable
 playground for people curious about flapping flight. You do not need a wind
-tunnel or a workshop, only Python. **Contribute a model and it gets publicly
-ranked on the [leaderboards](leaderboards/README.md)** - same challenges,
-same simulator, your name on the board.
+tunnel or a workshop, only Python.
 
 ### Realistic renders (Blender)
 
@@ -268,3 +266,17 @@ None of these exist yet. Discussion and pull requests are welcome.
 
 MIT, see [LICENSE](LICENSE). By contributing a model you agree to release it
 under the same licence. Please read the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Contributors
+
+Thanks to everyone who has flown a bird into the zoo.
+
+<a href="https://github.com/SelimSBE/ornithopter-zoo/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=SelimSBE/ornithopter-zoo" alt="Contributors to ornithopter-zoo" />
+</a>
+
+- **[SelimSBE](https://github.com/SelimSBE)** - creator and maintainer
+
+Want your name here? Pick an
+[issue](https://github.com/SelimSBE/ornithopter-zoo/issues) and open a pull
+request - new models, hardware packages and research are all welcome.
