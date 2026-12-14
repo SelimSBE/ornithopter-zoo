@@ -82,6 +82,14 @@ untwisted wing. Read [docs/wing-design.md](docs/wing-design.md) for the
 options, the measurements and recipes, and
 [docs/physics.md](docs/physics.md#wing-mechanisms) for the equations.
 
+## Research notes
+
+[research/](research/) distils the project's design research into
+referenced tables: which feather mechanisms actually matter
+([feathers](research/feathers/)), what to make artificial blade surfaces
+from ([surfaces](research/surfaces/)), and how many blades a wing should
+have, feathered vs membrane ([planforms](research/planforms/)).
+
 ## Quick start
 
 You need Python 3.10 or newer.
