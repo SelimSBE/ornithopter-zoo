@@ -270,3 +270,7 @@ under the same licence. Please read the [code of conduct](CODE_OF_CONDUCT.md).
 ## Contributors
 
 - [SelimSBE](https://github.com/SelimSBE)
+
+---
+
+*If this project is useful to you, a ⭐ helps others find it.*
